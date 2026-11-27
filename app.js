@@ -124,7 +124,7 @@ async function boot() {
   sb = createClient(baseUrl, SUPABASE_ANON_KEY.trim(), { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   sb.auth.onAuthStateChange((event, s) => {
     if (event === "PASSWORD_RECOVERY") { session = s; show("newpass"); return; }
-    if (event === "SIGNED_OUT") { session = null; uid = null; me = null; show("auth"); return; }
+    if (event === "SIGNED_OUT") { session = null; uid = null; me = null; try { sessionStorage.removeItem(A2HS_SHOWN); } catch {} show("auth"); return; }
     if (event === "SIGNED_IN" && s && (!session || session.user.id !== s.user.id)) { session = s; uid = s.user.id; setTimeout(enter, 0); }
   });
   const { data } = await sb.auth.getSession();
@@ -153,6 +153,7 @@ async function enter() {
     applyDefaults();
     await loadFeed();
     show("feed");
+    maybeShowA2HS();
   } catch (e) {
     setGate("読み込めませんでした", "通信状況を確認して、ページを開き直してください。（" + errText(e) + "）");
   }
@@ -783,4 +784,59 @@ $("#a-csv").addEventListener("click", async () => {
   st.textContent = "書き出しました。";
 });
 
+
+// ---------- home screen tutorial ----------
+const A2HS_NEVER = "asalog.a2hs.never";
+const A2HS_SHOWN = "asalog.a2hs.shown";
+let installEvent = null;
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+const detectOS = () => {
+  const ua = navigator.userAgent || "";
+  if (/android/i.test(ua)) return "android";
+  if (/iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
+  return "ios";
+};
+function syncA2HSTab() {
+  const android = $("#a2hs-android").checked;
+  $("#a2hs-steps-ios").hidden = android;
+  $("#a2hs-steps-android").hidden = !android;
+  $("#a2hs-install").hidden = !(android && installEvent);
+}
+function openA2HS(fromMenu) {
+  (detectOS() === "android" ? $("#a2hs-android") : $("#a2hs-ios")).checked = true;
+  $("#a2hs-never").checked = !!store.get(A2HS_NEVER);
+  $("#a2hs-never").closest("label").hidden = !!fromMenu && !!store.get(A2HS_NEVER);
+  syncA2HSTab();
+  $("#a2hs").hidden = false;
+  document.body.style.overflow = "hidden";
+  $("#a2hs-ok").focus();
+}
+function closeA2HS() {
+  if ($("#a2hs-never").checked) store.set(A2HS_NEVER, true);
+  $("#a2hs").hidden = true;
+  document.body.style.overflow = "";
+}
+function maybeShowA2HS() {
+  if (isStandalone() || store.get(A2HS_NEVER)) return;
+  try { if (sessionStorage.getItem(A2HS_SHOWN)) return; sessionStorage.setItem(A2HS_SHOWN, "1"); } catch {}
+  setTimeout(() => openA2HS(false), 600);
+}
+document.querySelectorAll('input[name="a2hs-os"]').forEach(r => r.addEventListener("change", syncA2HSTab));
+$("#a2hs-ok").addEventListener("click", closeA2HS);
+$("#a2hs-x").addEventListener("click", closeA2HS);
+$("#a2hs").addEventListener("click", (e) => { if (e.target.id === "a2hs") closeA2HS(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#a2hs").hidden) closeA2HS(); });
+$("#acct-a2hs").addEventListener("click", () => openA2HS(true));
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; syncA2HSTab(); });
+window.addEventListener("appinstalled", () => { installEvent = null; store.set(A2HS_NEVER, true); closeA2HS(); });
+$("#a2hs-install").addEventListener("click", async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  try { const { outcome } = await installEvent.userChoice; if (outcome === "accepted") { store.set(A2HS_NEVER, true); closeA2HS(); } } catch {}
+  installEvent = null; syncA2HSTab();
+});
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+// on logout, show the tutorial again at the next login (unless "don't show again")
 boot();
