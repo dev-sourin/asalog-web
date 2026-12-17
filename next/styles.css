@@ -614,3 +614,31 @@ body{background:
 .rec-me .avatar{width:40px;height:40px;border:0}
 .rec-me b{display:block;font-size:15px;line-height:1.2}
 .rec-me span{display:block;font-size:12.5px;color:var(--muted);font-weight:700}
+
+/* ---------- notices / projects ---------- */
+.top-r{display:flex;align-items:center;gap:10px}
+.bell{position:relative;width:40px;height:40px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;padding:0}
+.bell svg{width:22px;height:22px}
+.bell .dot{position:absolute;top:7px;right:8px;width:9px;height:9px;border-radius:50%;background:#FF3D7F;box-shadow:0 0 0 2px var(--surface)}
+.page-title{font-family:var(--font-display);font-size:20px;margin:0}
+.notice-list{display:flex;flex-direction:column;gap:10px}
+.notice{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.notice.unread{border-color:#FF9A5C;box-shadow:0 0 0 1px #FF9A5C inset}
+.notice h3{margin:0;font-size:15px;font-family:var(--font-display)}
+.notice .when{font-size:12px;color:var(--muted)}
+.notice .body{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pj-list{display:flex;flex-direction:column}
+.pj{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.pj:first-child{border-top:0;padding-top:0}
+.pj .hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:800}
+.pj .desc{font-size:13px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.pj .entry{display:flex;flex-direction:column;gap:8px}
+.pj .ent{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line);font-size:13px}
+.pj .ent .who{font-weight:700}
+.pj .ent .msg{grid-column:1/-1;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.pill.ok{background:#E3F6E8;border-color:transparent;color:#1F7A3A;font-weight:700}
+.pill.wait{background:#FFF1DB;border-color:transparent;color:#A35B00;font-weight:700}
+.pill.no{background:var(--surface-2);color:var(--muted)}
+.nt-aff{gap:14px}
+select{font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink)}
+.pill-btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}

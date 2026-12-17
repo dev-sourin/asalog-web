@@ -192,7 +192,7 @@ const isAdmin = () => !!(me && me.role === "admin" && me.status === "active");
 const todayKey = () => ymd(new Date());
 
 // ---------- views ----------
-const APP_VIEWS = ["home", "me", "admin", "types"];
+const APP_VIEWS = ["home", "me", "admin", "types", "notices"];
 let currentView = "gate";
 function show(view) {
   if (APP_VIEWS.includes(view) && !(me && me.status === "active")) view = "gate";
@@ -204,6 +204,7 @@ function show(view) {
   if (view === "me") renderMe();
   if (view === "admin") loadAdmin();
   if (view === "types") renderTypesList();
+  if (view === "notices") renderNotices();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("#nav [data-view]").forEach(b => b.addEventListener("click", () => { vibrate(6); show(b.dataset.view); }));
@@ -263,7 +264,10 @@ async function enter() {
     renderFeedSkeleton();
     await loadSurvey();
     await loadFeed();
-    if (needsSurvey()) openSurvey(false); else maybeShowA2HS();
+    const wantNotice = new URLSearchParams(location.search).get("notice");
+    await Promise.all([loadNotices().catch(() => {}), loadProjects().catch(() => {})]);
+    if (wantNotice) { history.replaceState(null, "", location.pathname); show("notices"); }
+    else if (needsSurvey()) openSurvey(false); else maybeShowA2HS();
   } catch (e) {
     setGate("読み込めませんでした", "通信状況を確認して、ページを開き直してください。（" + errText(e) + "）");
   }
@@ -1177,6 +1181,7 @@ async function renderSurveyResult() {
   if (error) toast("回答を保存できませんでした");
 }
 function renderMe() {
+  renderProjects();
   if (!me) return;
   const av = $("#me-av"); av.textContent = me.nickname.slice(0, 1); av.style.background = colorOf(uid);
   const nm = $("#me-name"); nm.replaceChildren(me.nickname);
@@ -1412,6 +1417,7 @@ async function loadAdmin() {
   const pub = (all || []).filter(p => p.visibility === "public");
   adminCounts = {}; adminPrivCounts = {};
   (all || []).forEach(p => { const t = p.visibility === "public" ? adminCounts : adminPrivCounts; t[p.author] = (t[p.author] || 0) + 1; });
+  loadAdminPj();
   setText("#a-posts", pub.length); setText("#a-private", (all || []).length - pub.length); setText("#a-members-n", adminProfiles.length);
   renderAdmin();
 }
@@ -1535,6 +1541,310 @@ $("#a2hs-install").addEventListener("click", async () => {
   try { const { outcome } = await installEvent.userChoice; if (outcome === "accepted") { store.set(A2HS_NEVER, true); closeA2HS(); } } catch {}
   installEvent = null; syncA2HSTab();
 });
+
+// ---------- projects ----------
+let projects = [], myEntries = {};
+const ENTRY_LABEL = { pending: ["審査中", "wait"], approved: ["参加中", "ok"], rejected: ["見送り", "no"] };
+async function loadProjects() {
+  const [{ data: pjs, error }, { data: ents }] = await Promise.all([
+    sb.from("projects").select("*").order("created_at", { ascending: false }),
+    sb.from("project_entries").select("project_id,status,message").eq("user_id", uid),
+  ]);
+  if (error) { projects = []; return; }
+  projects = pjs || []; myEntries = {}; (ents || []).forEach(e => { myEntries[e.project_id] = e; });
+  if (currentView === "me") renderProjects();
+}
+function renderProjects() {
+  const list = projects.filter(p => p.status !== "hidden");
+  $("#pj-card").hidden = !list.length;
+  const box = $("#pj-list"); box.replaceChildren();
+  list.forEach(p => {
+    const row = el("div", "pj");
+    const hd = el("div", "hd"); hd.append(p.title);
+    const ent = myEntries[p.id];
+    if (ent) { const [l, c] = ENTRY_LABEL[ent.status]; hd.appendChild(el("span", "pill " + c, l)); }
+    else hd.appendChild(el("span", "pill" + (p.status === "open" ? " warm" : ""), p.status === "open" ? "募集中" : "募集終了"));
+    if (p.only_students) hd.appendChild(el("span", "pill", "大学生向け"));
+    row.appendChild(hd);
+    if (p.description) row.appendChild(el("p", "desc", p.description));
+    const st = el("div", "status"); st.setAttribute("role", "status");
+    if (ent && ent.status === "pending") {
+      const b = el("button", "btn ghost sm", "エントリーを取り消す"); b.type = "button";
+      b.addEventListener("click", () => armed(b, async () => {
+        const { error } = await sb.from("project_entries").delete().eq("project_id", p.id).eq("user_id", uid);
+        if (error) throw error; await loadProjects(); renderProjects(); toast("取り消しました");
+      }));
+      row.append(el("p", "hint", "運営が確認しています。結果はここに表示されます。"), b);
+    } else if (!ent && p.status === "open") {
+      if (p.only_students && myPrivate.affiliation !== "student") {
+        row.appendChild(el("p", "hint", "大学生向けです。プロフィールの「いまの立場」を大学生にするとエントリーできます。"));
+      } else {
+        const wrap = el("div", "entry");
+        const ta = el("textarea"); ta.maxLength = 300; ta.placeholder = "運営へのひとこと（任意）"; ta.hidden = true;
+        const b = el("button", "btn sm", "エントリーする"); b.type = "button";
+        b.addEventListener("click", async () => {
+          if (ta.hidden) { ta.hidden = false; b.textContent = "この内容でエントリー"; ta.focus(); return; }
+          b.disabled = true; st.textContent = "送っています…"; st.classList.remove("err");
+          const { error } = await sb.from("project_entries").insert({ project_id: p.id, message: ta.value.trim() });
+          b.disabled = false;
+          if (error) { st.textContent = errText(error); st.classList.add("err"); return; }
+          await loadProjects(); renderProjects(); toast("エントリーしました");
+        });
+        wrap.append(ta, b); row.appendChild(wrap);
+      }
+    } else if (ent && ent.status === "approved") {
+      row.appendChild(el("p", "hint", "参加が決まりました。運営からのお知らせを確認してください。"));
+    }
+    row.appendChild(st);
+    box.appendChild(row);
+  });
+}
+
+// ---------- notices ----------
+let notices = [], noticeReads = new Set();
+async function loadNotices() {
+  const [{ data, error }, { data: reads }] = await Promise.all([
+    sb.from("announcements").select("id,title,body,created_at").order("created_at", { ascending: false }).limit(50),
+    sb.from("announcement_reads").select("announcement_id").eq("user_id", uid),
+  ]);
+  if (error) { $("#bell").hidden = true; return; }
+  notices = data || []; noticeReads = new Set((reads || []).map(r => r.announcement_id));
+  $("#bell").hidden = false;
+  $("#bell-dot").hidden = !notices.some(n => !noticeReads.has(n.id));
+  if (currentView === "notices") renderNotices();
+}
+function renderNotices() {
+  const box = $("#notice-list"); box.replaceChildren();
+  if (!notices.length) box.appendChild(el("div", "empty", "お知らせはまだありません。"));
+  const unread = [];
+  notices.forEach(n => {
+    const isNew = !noticeReads.has(n.id); if (isNew) unread.push(n.id);
+    const c = el("article", "notice" + (isNew ? " unread" : "")); c.id = "notice-" + n.id;
+    const when = new Date(n.created_at);
+    c.append(el("div", "when", `${when.getMonth() + 1}月${when.getDate()}日 ${pad(when.getHours())}:${pad(when.getMinutes())}${isNew ? "・新着" : ""}`), el("h3", null, n.title));
+    if (n.body) c.appendChild(el("div", "body", n.body));
+    box.appendChild(c);
+  });
+  if (unread.length) {
+    sb.from("announcement_reads").upsert(unread.map(id => ({ announcement_id: id, user_id: uid })), { onConflict: "announcement_id,user_id", ignoreDuplicates: true })
+      .then(({ error }) => { if (!error) { unread.forEach(id => noticeReads.add(id)); $("#bell-dot").hidden = true; } });
+  }
+  renderPushCard();
+}
+$("#bell").addEventListener("click", () => show("notices"));
+$("#notices-close").addEventListener("click", () => show("home"));
+$("#acct-notices").addEventListener("click", () => show("notices"));
+
+// ---------- push (Web Push) ----------
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromB64u = (s) => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+async function currentSub() { try { const reg = await navigator.serviceWorker.getRegistration("../"); return reg ? await reg.pushManager.getSubscription() : null; } catch { return null; } }
+async function renderPushCard() {
+  const card = $("#push-card"); card.hidden = false; setText("#push-status", ""); $("#push-on").parentElement.hidden = false;
+  const on = $("#push-on"), off = $("#push-off");
+  if (!pushSupported()) {
+    on.hidden = true; off.hidden = true; on.parentElement.hidden = true;
+    setText("#push-text", isIOS() && !standalone()
+      ? "iPhoneでは、あさログをホーム画面に追加して、そこから開くと通知を受け取れます（iOS 16.4以降）。"
+      : "このブラウザはスマホ通知に対応していません。お知らせはこの画面で確認できます。");
+    return;
+  }
+  const sub = await currentSub();
+  const denied = Notification.permission === "denied";
+  on.hidden = !!sub || denied; off.hidden = !sub;
+  on.parentElement.hidden = on.hidden && off.hidden;
+  setText("#push-text", sub ? "このスマホで通知を受け取る設定になっています。"
+    : denied ? "通知がブロックされています。スマホの設定から、このアプリの通知を許可してください。"
+    : "お知らせが届いたときに、スマホに通知でお知らせします。");
+}
+$("#push-on").addEventListener("click", async () => {
+  const b = $("#push-on"); b.disabled = true; setText("#push-status", "設定しています…");
+  try {
+    const { data: key, error: ke } = await sb.rpc("push_public_key");
+    if (ke || !key) throw new Error("運営側でスマホ通知の準備がまだできていません");
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") throw new Error("通知が許可されませんでした");
+    const reg = await navigator.serviceWorker.register("../sw.js");
+    await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64u(key) });
+    const j = sub.toJSON();
+    const { error } = await sb.from("push_subscriptions").upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: "endpoint" });
+    if (error) throw error;
+    toast("通知を受け取る設定にしました");
+  } catch (e) { setText("#push-status", "設定できませんでした：" + errText(e)); }
+  finally { b.disabled = false; renderPushCard(); }
+});
+$("#push-off").addEventListener("click", async () => {
+  const sub = await currentSub();
+  if (sub) { await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint); try { await sub.unsubscribe(); } catch {} }
+  toast("通知を止めました"); renderPushCard();
+});
+
+// ---------- admin: projects & notices ----------
+let adminProjects = [], adminEntries = [];
+async function loadAdminPj() {
+  const [{ data: pjs, error }, { data: ents }] = await Promise.all([
+    sb.from("projects").select("*").order("created_at", { ascending: false }),
+    sb.from("project_entries").select("*").order("created_at", { ascending: true }),
+  ]);
+  const ready = !error;
+  $("#a-pj-card").hidden = !ready; $("#a-nt-card").hidden = !ready;
+  if (!ready) return;
+  adminProjects = pjs || []; adminEntries = ents || [];
+  renderAdminPj(); renderNtTargets(); loadSentNotices(); checkPushSetup();
+}
+const PJ_STATUS = [["open", "募集中"], ["closed", "締切"], ["hidden", "非表示"]];
+function renderAdminPj() {
+  const box = $("#a-pj-list"); box.replaceChildren();
+  if (!adminProjects.length) box.appendChild(el("p", "hint", "まだプロジェクトはありません。"));
+  adminProjects.forEach(p => {
+    const ents = adminEntries.filter(e => e.project_id === p.id);
+    const n = (s) => ents.filter(e => e.status === s).length;
+    const row = el("div", "pj");
+    const hd = el("div", "hd"); hd.append(p.title);
+    if (p.only_students) hd.appendChild(el("span", "pill", "大学生向け"));
+    hd.appendChild(el("span", "pill", `参加 ${n("approved")}・審査中 ${n("pending")}`));
+    row.appendChild(hd);
+    const acts = el("div", "btn-row");
+    PJ_STATUS.forEach(([v, l]) => {
+      const b = el("button", "pill-btn" + (p.status === v ? " on" : ""), (p.status === v ? "● " : "") + l); b.type = "button";
+      if (p.status !== v) b.addEventListener("click", async () => { const { error } = await sb.from("projects").update({ status: v }).eq("id", p.id); if (error) toast(errText(error)); else { toast(l + "にしました"); loadAdminPj(); } });
+      acts.appendChild(b);
+    });
+    const del = el("button", "pill-btn danger", "削除"); del.type = "button";
+    del.addEventListener("click", () => armed(del, async () => { const { error } = await sb.from("projects").delete().eq("id", p.id); if (error) throw error; toast("削除しました"); loadAdminPj(); }));
+    acts.appendChild(del); row.appendChild(acts);
+    const det = el("details", "row"); const sm = el("summary", null, `エントリー（${ents.length}件）`); det.appendChild(sm);
+    const inner = el("div", "inner");
+    if (!ents.length) inner.appendChild(el("p", "hint", "まだエントリーはありません。"));
+    ents.sort((a, b) => ({ pending: 0, approved: 1, rejected: 2 }[a.status] - { pending: 0, approved: 1, rejected: 2 }[b.status])).forEach(e => {
+      const prof = adminProfiles.find(m => m.id === e.user_id) || {};
+      const pv = adminPrivate[e.user_id] || {};
+      const r = el("div", "ent");
+      const who = el("div", "who"); who.append(prof.nickname || "（退会したメンバー）");
+      const [l, c] = ENTRY_LABEL[e.status]; who.append(" ", el("span", "pill " + c, l));
+      const sub = el("div", "hint", [AFF_LABEL[pv.affiliation], pv.university].filter(Boolean).join("・") || "立場：未回答");
+      const left = el("div"); left.append(who, sub);
+      const bs = el("div", "btn-row");
+      const mk = (label, status, cls) => { const b = el("button", "pill-btn" + (cls ? " " + cls : ""), label); b.type = "button"; b.addEventListener("click", async () => { const { error } = await sb.from("project_entries").update({ status }).eq("project_id", e.project_id).eq("user_id", e.user_id); if (error) toast(errText(error)); else loadAdminPj(); }); bs.appendChild(b); };
+      if (e.status !== "approved") mk("承認する", "approved");
+      if (e.status !== "rejected") mk("見送る", "rejected", "danger");
+      if (e.status !== "pending") mk("審査中に戻す", "pending");
+      r.append(left, bs);
+      if (e.message) r.appendChild(el("div", "msg", "「" + e.message + "」"));
+      inner.appendChild(r);
+    });
+    det.appendChild(inner); row.appendChild(det);
+    box.appendChild(row);
+  });
+}
+$("#pj-create").addEventListener("click", async () => {
+  const st = $("#pj-status"); st.classList.remove("err");
+  const title = $("#pj-title").value.trim();
+  if (!title) { st.textContent = "名前を入れてください。"; st.classList.add("err"); return; }
+  const { error } = await sb.from("projects").insert({ title, description: $("#pj-desc").value.trim(), only_students: $("#pj-students").checked });
+  if (error) { st.textContent = errText(error); st.classList.add("err"); return; }
+  $("#pj-title").value = ""; $("#pj-desc").value = ""; $("#pj-students").checked = false; st.textContent = "";
+  document.querySelector("#a-pj-card details").open = false;
+  toast("プロジェクトをつくりました"); loadAdminPj(); loadProjects();
+});
+
+function ntTarget() {
+  return {
+    target_aff: [...document.querySelectorAll("input[name=nt-aff]:checked")].map(i => i.value),
+    target_uni: $("#nt-uni").value.trim(),
+    target_project: $("#nt-project").value || null,
+  };
+}
+function ntRecipients(t) {
+  return adminProfiles.filter(m => m.status === "active").filter(m => {
+    const pv = adminPrivate[m.id] || {};
+    if (t.target_aff.length && !t.target_aff.includes(pv.affiliation)) return false;
+    if (t.target_uni && !(pv.university || "").toLowerCase().includes(t.target_uni.toLowerCase())) return false;
+    if (t.target_project && !adminEntries.some(e => e.project_id === t.target_project && e.user_id === m.id && e.status === "approved")) return false;
+    return true;
+  });
+}
+function targetText(t) {
+  const parts = [];
+  if (t.target_aff && t.target_aff.length) parts.push(t.target_aff.map(a => AFF_LABEL[a]).join("・"));
+  if (t.target_uni) parts.push(`大学名に「${t.target_uni}」`);
+  if (t.target_project) { const p = adminProjects.find(x => x.id === t.target_project); parts.push((p ? p.title : "プロジェクト") + "の参加者"); }
+  return parts.length ? parts.join(" × ") : "全員";
+}
+function renderNtCount() { const t = ntTarget(); setText("#nt-count", `届く相手：${targetText(t)}（いま ${ntRecipients(t).length}人）`); }
+function renderNtTargets() {
+  const sel = $("#nt-project"), keep = sel.value; sel.replaceChildren(el("option", null, "プロジェクトで絞り込まない")); sel.firstChild.value = "";
+  adminProjects.forEach(p => { const o = el("option", null, p.title + "の参加者"); o.value = p.id; sel.appendChild(o); });
+  sel.value = adminProjects.some(p => p.id === keep) ? keep : "";
+  renderNtCount();
+}
+["#nt-uni", "#nt-project"].forEach(s => $(s).addEventListener("input", renderNtCount));
+document.querySelectorAll("input[name=nt-aff]").forEach(i => i.addEventListener("change", renderNtCount));
+let pushReady = false;
+async function checkPushSetup() {
+  const { data } = await sb.rpc("push_public_key");
+  pushReady = !!data;
+  const box = $("#nt-setup"); box.replaceChildren(); box.hidden = pushReady;
+  if (pushReady) return;
+  const b = el("button", "btn ghost sm", "スマホ通知の準備をする（最初に1回）"); b.type = "button";
+  b.addEventListener("click", async () => {
+    b.disabled = true;
+    try {
+      const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+      const pub = b64u(await crypto.subtle.exportKey("raw", kp.publicKey));
+      const priv = (await crypto.subtle.exportKey("jwk", kp.privateKey)).d;
+      const { error } = await sb.rpc("set_push_keys", { pub, priv, subj: new URL("../", location.href).href });
+      if (error) throw error;
+      toast("スマホ通知の準備ができました"); checkPushSetup();
+    } catch (e) { toast("準備できませんでした：" + errText(e)); b.disabled = false; }
+  });
+  box.append(el("p", "hint", "スマホ通知を送るには、最初に一度だけ準備が必要です。"), b);
+}
+async function loadSentNotices() {
+  const box = $("#nt-sent"); box.replaceChildren();
+  const [{ data }, { data: reads }] = await Promise.all([
+    sb.from("announcements").select("*").order("created_at", { ascending: false }).limit(30),
+    sb.from("announcement_reads").select("announcement_id"),
+  ]);
+  const rc = {}; (reads || []).forEach(r => { rc[r.announcement_id] = (rc[r.announcement_id] || 0) + 1; });
+  if (!(data || []).length) { box.appendChild(el("p", "hint", "まだ送っていません。")); return; }
+  data.forEach(n => {
+    const r = el("div", "ent");
+    const left = el("div"); const d = new Date(n.created_at);
+    left.append(el("div", "who", n.title), el("div", "hint", `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}・${targetText(n)}・既読 ${rc[n.id] || 0}人${n.push ? "・通知あり" : ""}`));
+    const b = el("button", "pill-btn danger", "取り消す"); b.type = "button";
+    b.addEventListener("click", () => armed(b, async () => { const { error } = await sb.from("announcements").delete().eq("id", n.id); if (error) throw error; toast("取り消しました"); loadSentNotices(); loadNotices(); }));
+    r.append(left, b); box.appendChild(r);
+  });
+}
+$("#nt-send").addEventListener("click", () => {
+  const b = $("#nt-send"), st = $("#nt-status"); st.classList.remove("err");
+  const title = $("#nt-title").value.trim();
+  if (!title) { st.textContent = "タイトルを入れてください。"; st.classList.add("err"); return; }
+  const t = ntTarget(), n = ntRecipients(t).length;
+  armed(b, async () => {
+    const push = $("#nt-push").checked && pushReady;
+    const { data, error } = await sb.from("announcements").insert({ title, body: $("#nt-body").value.trim(), push, ...t }).select("id").single();
+    if (error) { st.textContent = errText(error); st.classList.add("err"); throw error; }
+    let msg = `${n}人に届けました`;
+    if (push) {
+      try {
+        const { data: r, error: fe } = await sb.functions.invoke("send-push", { body: { announcement_id: data.id } });
+        if (fe) throw fe;
+        msg += `（スマホ通知 ${r.sent}台）`;
+      } catch { msg += "（スマホ通知は送れませんでした。送信用の関数の設定を確認してください）"; }
+    }
+    st.textContent = msg;
+    $("#nt-title").value = ""; $("#nt-body").value = "";
+    b.disabled = false; b.textContent = "送信する";
+    loadSentNotices(); loadNotices();
+  }, `${n}人に送る（もう一度押す）`);
+});
+
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("../sw.js").catch(() => {});
 
 boot();
