@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>あさログ</title>
+<meta name="description" content="朝ごはんを撮って、仲間と見せ合う。毎朝の記録から、あなたの「あさタイプ」がわかるアプリ。">
+<meta name="theme-color" content="#F2F4F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1118" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="あさログ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=2a">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 20.5c1.3-3.6 4.2-5.5 7.5-5.5s6.2 1.9 7.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-admin" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.7-7 9-4.1-1.3-7-4.7-7-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12.8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="m5 17 4.5-4.5 3 3L15 13l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M12 3 8 7M12 3l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="currentColor"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <h1 class="logo"><svg class="sun" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="120" fill="#1D2433"/><path d="M96 330a160 160 0 0 1 320 0z" fill="#F5A81C"/><rect x="72" y="330" width="368" height="22" rx="11" fill="#E9ECF3"/></svg>あさ<b>ログ</b></h1>
+    <div class="meta"><strong id="today"></strong><span id="group-name"></span></div>
+  </header>
+
+  <!-- loading / setup -->
+  <section class="view on" id="view-gate">
+    <div class="skel" style="height:96px"></div>
+    <div class="skel"></div>
+    <div class="empty" id="gate-msg" hidden><h3 id="gate-title"></h3><p id="gate-text" class="hint"></p><div id="gate-extra"></div></div>
+  </section>
+
+  <!-- landing / auth -->
+  <section class="view" id="view-auth">
+    <div class="landing">
+      <div class="hero">
+        <div class="stars"></div><div class="orb"></div>
+        <h2>朝ごはんを撮って、<br>仲間と見せ合おう。</h2>
+        <p id="auth-welcome">撮って1タップで記録。続けるほど、あなたの「あさタイプ」が見えてきます。</p>
+      </div>
+      <div class="feature-row">
+        <div class="feature"><svg><use href="#i-camera"/></svg><b>撮って1タップ</b>入力はあとからでもOK</div>
+        <div class="feature"><svg><use href="#i-sun"/></svg><b>仲間の朝</b>おはようを送り合う</div>
+        <div class="feature"><svg><use href="#i-sparkle"/></svg><b>あさタイプ</b>8タイプで診断</div>
+      </div>
+      <form class="card" id="auth-form" novalidate>
+        <div class="seg" role="radiogroup" aria-label="ログインか新規登録か">
+          <input type="radio" name="amode" id="amode-up" value="up" checked><label for="amode-up">はじめる</label>
+          <input type="radio" name="amode" id="amode-in" value="in"><label for="amode-in">ログイン</label>
+        </div>
+        <div class="field"><label for="a-email">メールアドレス</label><input type="email" id="a-email" autocomplete="email" inputmode="email" placeholder="you@example.com"></div>
+        <div class="field"><label for="a-pass">パスワード（8文字以上）</label><input type="password" id="a-pass" autocomplete="new-password" minlength="8"></div>
+        <button class="btn yolk block" type="submit" id="a-submit">無料ではじめる</button>
+        <button class="link-btn" type="button" id="a-forgot" hidden>パスワードを忘れた</button>
+        <div class="status" id="a-status" role="status"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- new password -->
+  <section class="view" id="view-newpass">
+    <form class="card" id="np-form" novalidate>
+      <h2>新しいパスワードを設定</h2>
+      <div class="field"><label for="np-pass">新しいパスワード（8文字以上）</label><input type="password" id="np-pass" autocomplete="new-password" minlength="8"></div>
+      <button class="btn block" type="submit">設定する</button>
+      <div class="status" id="np-status" role="status"></div>
+    </form>
+  </section>
+
+  <!-- join / edit profile -->
+  <section class="view" id="view-join">
+    <form id="join-form" novalidate style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <h2 id="join-title" style="font-size:20px">プロフィールをつくる</h2>
+        <p class="hint" id="join-welcome">仲間に表示される名前と色を決めましょう。</p>
+        <div class="profile"><div class="avatar lg" id="j-preview">?</div><div style="flex:1" class="field"><label for="j-nick">ニックネーム（20字まで）</label><input type="text" id="j-nick" maxlength="20" placeholder="例：あさこ" autocomplete="nickname"></div></div>
+        <div class="field"><span class="lbl">アイコンの色</span><div class="swatches" id="j-colors" role="group" aria-label="アイコンの色"></div></div>
+        <div class="field"><label for="j-bio">ひとこと紹介（任意）</label><input type="text" id="j-bio" maxlength="60" placeholder="例：朝はパン派。早起き練習中"></div>
+      </div>
+      <div class="card">
+        <h2>記録の初期設定</h2>
+        <div class="seg" role="radiogroup" aria-label="投稿の公開範囲">
+          <input type="radio" name="jvis" id="jvis-public" value="public" checked><label for="jvis-public">みんなに公開</label>
+          <input type="radio" name="jvis" id="jvis-private" value="private"><label for="jvis-private">自分だけ</label>
+        </div>
+        <label class="check"><input type="checkbox" id="j-hide"> 写真はタイムラインに載せない</label>
+        <p class="hint">記録するたびに変えられます。</p>
+      </div>
+      <div class="card" id="j-rules-block">
+        <h2>参加のルール</h2>
+        <ul class="rules">
+          <li>投稿は、参加が認められたメンバーだけが見られます。</li>
+          <li>「自分だけ」の記録はタイムラインに載りません。内容（写真以外）は本人と管理者が確認できます。写真は本人しか見られません。</li>
+          <li>写真に他の人の顔や、住所などの個人情報が写らないようにしてください。</li>
+          <li>管理者は、ルールに合わない投稿の削除や参加の停止ができます。</li>
+          <li>自分のデータはいつでも書き出し・削除できます。</li>
+        </ul>
+        <label class="check"><input type="checkbox" id="j-agree"> ルールに同意する</label>
+      </div>
+      <button class="btn yolk block" id="j-submit" type="submit">はじめる</button>
+      <button class="btn ghost block" id="j-cancel" type="button" hidden>変更せずに戻る</button>
+      <div class="status" id="j-status" role="status"></div>
+    </form>
+  </section>
+
+  <!-- waiting -->
+  <section class="view" id="view-wait">
+    <div class="empty">
+      <h3 id="wait-title">参加の承認を待っています</h3>
+      <p class="hint" id="wait-text"></p>
+      <div class="btn-row" style="justify-content:center">
+        <button class="btn ghost sm" id="wait-reload" type="button">状態を確認する</button>
+        <button class="btn ghost sm" id="wait-edit" type="button">登録内容を直す</button>
+        <button class="btn ghost sm" id="wait-logout" type="button">ログアウト</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- home -->
+  <section class="view" id="view-home">
+    <div class="stories" id="stories" aria-label="今日の朝"></div>
+    <div id="cta-slot"></div>
+    <div class="feed" id="feed"></div>
+    <div class="btn-row" style="justify-content:center"><button class="btn ghost sm" type="button" id="feed-more" hidden>もっと見る</button></div>
+  </section>
+
+  <!-- me -->
+  <section class="view" id="view-me">
+    <div class="profile">
+      <div class="avatar lg" id="me-av"></div>
+      <div style="min-width:0;flex:1"><div class="nm" id="me-name"></div><div class="sub" id="me-sub"></div></div>
+    </div>
+    <div id="type-slot"></div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="s-streak">0</div><div class="k">連続日数</div></div>
+      <div class="stat"><div class="v" id="s-count">0</div><div class="k">記録した朝</div></div>
+      <div class="stat"><div class="v" id="s-sleep">–</div><div class="k">平均睡眠</div></div>
+      <div class="stat"><div class="v" id="s-wake">–</div><div class="k">平均起床</div></div>
+    </div>
+    <div class="card">
+      <h2>14日間の睡眠と朝ごはん</h2>
+      <div id="chart"></div>
+      <p class="hint">紺が睡眠、黄色の点が朝ごはんの時刻です。</p>
+    </div>
+    <div class="card">
+      <h2>朝ごはんを作った人</h2>
+      <div class="stack" id="maker-stack"></div>
+      <div class="legend" id="maker-legend"></div>
+    </div>
+    <div class="card">
+      <h2>アルバム</h2>
+      <div class="album" id="album"></div>
+    </div>
+    <div class="card" id="acct">
+      <h2>設定</h2>
+      <div>
+        <button class="list-row" type="button" id="acct-edit">プロフィールを編集<span class="chev">›</span></button>
+        <button class="list-row" type="button" id="acct-a2hs">ホーム画面に追加する方法<span class="chev">›</span></button>
+        <button class="list-row" type="button" id="acct-types">8つのあさタイプ一覧<span class="chev">›</span></button>
+        <details class="row"><summary>データの書き出し・取り込み</summary>
+          <div class="inner">
+            <div class="btn-row"><button class="btn ghost sm" type="button" id="acct-json">JSONで書き出す</button><button class="btn ghost sm" type="button" id="acct-csv">CSVで書き出す</button></div>
+            <p class="hint">Claude版あさログで書き出したJSONを取り込めます（写真は含まれません。同じ日付がある日はスキップ）。</p>
+            <label class="file-btn ghost" style="align-self:flex-start">JSONを選ぶ<input type="file" id="import-file" accept="application/json,.json"></label>
+          </div>
+        </details>
+        <details class="row"><summary>パスワードを変更</summary>
+          <div class="inner"><input type="password" id="acct-newpass" autocomplete="new-password" placeholder="新しいパスワード（8文字以上）"><button class="btn ghost sm" type="button" id="acct-passbtn">変更する</button></div>
+        </details>
+        <details class="row"><summary>退会してデータを削除</summary>
+          <div class="inner">
+            <p class="hint">アカウント、すべての記録、写真を削除します。元に戻せません。確認のため「削除」と入力してください。</p>
+            <input type="text" id="acct-del-confirm" placeholder="削除">
+            <button class="btn danger sm" type="button" id="acct-del">退会してすべて削除する</button>
+          </div>
+        </details>
+        <button class="list-row" type="button" id="acct-logout">ログアウト<span class="chev">›</span></button>
+      </div>
+      <div class="status" id="acct-status" role="status"></div>
+    </div>
+  </section>
+
+  <!-- types list -->
+  <section class="view" id="view-types">
+    <button class="icon-btn" type="button" id="types-back" style="align-self:flex-start">‹ 戻る</button>
+    <div class="card">
+      <h2>8つのあさタイプ</h2>
+      <p class="hint">直近30日の記録から、3つの軸で判定します。医学的な診断ではありません。</p>
+      <div class="types-grid" id="types-grid"></div>
+    </div>
+    <div class="card">
+      <h2>判定の仕組み</h2>
+      <ul class="rules">
+        <li><b>朝型 / 夜型</b>：寝た時刻と起きた時刻のちょうど真ん中（睡眠の中央時刻）が、午前4時より早いか遅いか。</li>
+        <li><b>しっかり / 軽め</b>：主食・主菜・副菜など3種類以上そろった朝が半分以上あるか。</li>
+        <li><b>きっちり / ゆらぎ</b>：起きる時刻のばらつきが、前後45分におさまっているか。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- admin -->
+  <section class="view" id="view-admin">
+    <div class="card" id="a-records" hidden>
+      <div class="btn-row" style="justify-content:space-between;align-items:center"><h2 id="a-records-title">記録</h2><button class="icon-btn" type="button" id="a-records-close">閉じる</button></div>
+      <p class="hint">「自分だけ」の記録も含めて表示しています。写真は本人以外には表示されません。</p>
+      <div id="a-records-list" class="feed"></div>
+    </div>
+    <div class="card">
+      <h2>参加者</h2>
+      <div class="kv"><div><b id="a-active">0</b><span>参加中</span></div><div><b id="a-pending">0</b><span>承認待ち</span></div><div><b id="a-blocked">0</b><span>停止中</span></div></div>
+      <div id="a-members"></div>
+    </div>
+    <div class="card">
+      <h2>参加の設定</h2>
+      <div class="seg" role="radiogroup" aria-label="参加の承認">
+        <input type="radio" name="appr" id="appr-auto" value="auto" checked><label for="appr-auto">すぐ参加<small>登録したら使える</small></label>
+        <input type="radio" name="appr" id="appr-manual" value="manual"><label for="appr-manual">承認制<small>管理者が承認</small></label>
+      </div>
+      <div class="field"><label for="a-group">グループ名（任意）</label><input type="text" id="a-group" maxlength="24" placeholder="例：SFC朝活部"></div>
+      <div class="field"><label for="a-welcome">はじめる画面のメッセージ</label><textarea id="a-welcome" maxlength="300" placeholder="参加する人に向けた一言"></textarea></div>
+      <button class="btn sm" type="button" id="a-save">設定を保存</button>
+    </div>
+    <div class="card">
+      <h2>人を招待する</h2>
+      <p class="hint">このページのURLを送ってください。相手は「はじめる」から登録します。承認制なら、上の一覧で「承認する」を押すと使えるようになります。</p>
+      <div class="btn-row"><button class="btn ghost sm" type="button" id="a-copy">URLをコピー</button></div>
+    </div>
+    <div class="card">
+      <h2>データ管理</h2>
+      <div class="kv"><div><b id="a-posts">0</b><span>公開の記録</span></div><div><b id="a-private">0</b><span>自分だけ</span></div><div><b id="a-members-n">0</b><span>登録者</span></div></div>
+      <div class="btn-row"><button class="btn ghost sm" type="button" id="a-json">全データ（JSON）</button><button class="btn ghost sm" type="button" id="a-csv">全員の記録（CSV）</button></div>
+      <p class="hint">書き出しには「自分だけ」を含む全員の記録（写真以外）とプロフィールが入ります。メールアドレスとパスワードは含まれません。</p>
+    </div>
+  </section>
+</div>
+
+<!-- bottom nav -->
+<nav class="nav" id="nav" hidden>
+  <div class="nav-inner">
+    <button type="button" data-view="home" aria-current="page"><svg><use href="#i-home"/></svg>ホーム</button>
+    <button type="button" class="plus" id="nav-plus" aria-label="今朝を記録する"><svg><use href="#i-plus"/></svg></button>
+    <button type="button" data-view="me"><svg><use href="#i-me"/></svg>わたし</button>
+    <button type="button" data-view="admin" id="nav-admin" hidden><svg><use href="#i-admin"/></svg>管理</button>
+  </div>
+</nav>
+
+<!-- record sheet -->
+<div class="sheet-wrap" id="sheet" hidden>
+  <form class="sheet" id="rec-form" novalidate role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-head">
+      <button class="icon-btn" type="button" id="sheet-close">キャンセル</button>
+      <h2 id="sheet-title">今朝の記録</h2>
+      <input type="date" id="date" aria-label="日付" style="width:auto;min-height:34px;padding:4px 8px;font-size:13px">
+    </div>
+    <div class="sheet-body">
+      <div class="shot" id="shot">
+        <div class="pick" id="shot-pick">
+          <svg width="40" height="40"><use href="#i-camera"/></svg>
+          <div>朝ごはんを撮ろう</div>
+          <div class="row">
+            <label class="file-btn"><svg><use href="#i-camera"/></svg>撮影する<input type="file" accept="image/*" capture="environment" id="photo-cam"></label>
+            <label class="file-btn ghost"><svg><use href="#i-image"/></svg>アルバム<input type="file" accept="image/*" id="photo-lib"></label>
+          </div>
+        </div>
+        <div class="tools" id="shot-tools" hidden>
+          <label>撮り直す<input type="file" accept="image/*" id="photo-re"></label>
+          <button type="button" id="photo-remove">外す</button>
+        </div>
+      </div>
+      <label class="check" id="skip-row"><input type="checkbox" id="skip"> 今日は朝ごはんを食べなかった</label>
+      <div class="field" id="menu-field"><input type="text" id="menu" maxlength="80" placeholder="何を食べた？（例：納豆ごはん、味噌汁）" aria-label="食べたもの"></div>
+      <div class="times">
+        <div class="field"><label for="bed">寝た</label><input type="time" id="bed"></div>
+        <div class="field"><label for="wake">起きた</label><input type="time" id="wake"></div>
+        <div class="field"><label for="bft">朝ごはん</label><input type="time" id="bft"></div>
+      </div>
+      <div id="rec-bar"></div>
+      <div class="calc" id="calc"></div>
+      <div class="seg" role="radiogroup" aria-label="公開範囲">
+        <input type="radio" name="vis" id="vis-public" value="public" checked><label for="vis-public">みんなに公開</label>
+        <input type="radio" name="vis" id="vis-private" value="private"><label for="vis-private">自分だけ</label>
+      </div>
+      <label class="check" id="hide-photo-row"><input type="checkbox" id="hide-photo"> 写真はタイムラインに載せない</label>
+      <details class="more" id="more">
+        <summary>くわしく記録する（任意）</summary>
+        <div class="inner">
+          <div class="field"><span class="lbl">作った人</span><div class="chips" id="g-maker"></div></div>
+          <div class="field"><span class="lbl">そろっていたもの</span><div class="chips" id="g-balance"></div></div>
+          <div class="field"><span class="lbl">中身</span><div id="g-tags"></div></div>
+          <div class="field"><span class="lbl">目覚め</span><div class="chips" id="g-feel"></div></div>
+          <div class="field"><span class="lbl">食べた場所</span><div class="chips" id="g-place"></div></div>
+          <div class="field"><span class="lbl">だれと</span><div class="chips" id="g-with"></div></div>
+          <div class="field"><span class="lbl">食べるのにかけた時間</span><div class="chips" id="g-dur"></div></div>
+          <div class="field"><span class="lbl">満足度</span><div class="chips" id="g-sat"></div></div>
+          <div class="field"><span class="lbl">今朝の気分</span><div class="chips" id="g-mood"></div></div>
+          <div class="field"><label for="note">ひとこと</label><textarea id="note" maxlength="300" placeholder="今朝のこと、気づいたことなど"></textarea></div>
+        </div>
+      </details>
+      <p class="hint" style="text-align:center">「自分だけ」の記録も、内容（写真以外）は管理者が確認できます。</p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn yolk block" id="submit" type="submit">投稿する</button>
+      <div class="status" id="status" role="status"></div>
+    </div>
+  </form>
+</div>
+
+<!-- story viewer -->
+<div class="story" id="story" hidden role="dialog" aria-modal="true" aria-label="今日の朝">
+  <div class="story-frame" id="story-frame">
+    <div class="story-media" id="story-media"></div>
+    <div class="story-shade"></div>
+    <div class="story-bars" id="story-bars"></div>
+    <div class="story-top"><div class="avatar" id="story-av"></div><div><div class="nm" id="story-name"></div><div class="sub" id="story-sub"></div></div><button class="story-close" type="button" id="story-close" aria-label="閉じる">✕</button></div>
+    <button class="story-tap l" type="button" id="story-prev" aria-label="前へ"></button>
+    <button class="story-tap r" type="button" id="story-next" aria-label="次へ"></button>
+    <div class="story-bottom">
+      <div class="menu" id="story-menu"></div>
+      <div class="times" id="story-times"></div>
+      <div class="row"><button class="react" type="button" id="story-react"><svg class="sunicon"><use href="#i-sun"/></svg><span>おはよう</span></button></div>
+    </div>
+  </div>
+</div>
+
+<!-- home screen tutorial -->
+<div class="a2hs-backdrop" id="a2hs" hidden>
+  <div class="a2hs-sheet" role="dialog" aria-modal="true" aria-labelledby="a2hs-title">
+    <div class="a2hs-head"><h2 id="a2hs-title">ホーム画面に追加しよう</h2><button class="icon-btn" type="button" id="a2hs-x">閉じる</button></div>
+    <p class="hint">ホーム画面にアイコンを置くと、アプリのようにワンタップで開けて、毎朝の記録が続けやすくなります。</p>
+    <div class="seg" role="radiogroup" aria-label="使っているスマホ">
+      <input type="radio" name="a2hs-os" id="a2hs-ios" value="ios" checked><label for="a2hs-ios">iPhone</label>
+      <input type="radio" name="a2hs-os" id="a2hs-android" value="android"><label for="a2hs-android">Android</label>
+    </div>
+    <ol class="a2hs-steps" id="a2hs-steps-ios">
+      <li><span class="a2hs-n">1</span><div><b>Safariでこのページを開く</b><span>LINEやInstagramの中で開いている場合は、メニューから「Safariで開く」を選んでください。</span></div></li>
+      <li><span class="a2hs-n">2</span><div><b>共有ボタンを押す</b><span>画面下（iPadは右上）の <svg class="a2hs-ico"><use href="#i-share"/></svg>（四角から矢印が出ているアイコン）を押します。</span></div></li>
+      <li><span class="a2hs-n">3</span><div><b>「ホーム画面に追加」を選ぶ</b><span>見つからないときは、メニューを下にスクロールしてください。</span></div></li>
+      <li><span class="a2hs-n">4</span><div><b>右上の「追加」を押す</b><span>次からはホーム画面のアイコンから開いてください。</span></div></li>
+    </ol>
+    <ol class="a2hs-steps" id="a2hs-steps-android" hidden>
+      <li><span class="a2hs-n">1</span><div><b>Chromeでこのページを開く</b><span>LINEなどのアプリ内で開いている場合は、メニューから「ブラウザで開く」を選んでください。</span></div></li>
+      <li><span class="a2hs-n">2</span><div><b>右上の <span class="a2hs-kbd">⋮</span> を押す</b><span>縦に3つ並んだ点のボタンです。</span></div></li>
+      <li><span class="a2hs-n">3</span><div><b>「ホーム画面に追加」または「アプリをインストール」</b><span>表示される名前は機種で変わります。</span></div></li>
+      <li><span class="a2hs-n">4</span><div><b>「追加」（「インストール」）を押す</b><span>ホーム画面にアイコンができます。</span></div></li>
+    </ol>
+    <button class="btn yolk" type="button" id="a2hs-install" hidden>今すぐホーム画面に追加する</button>
+    <div class="a2hs-foot"><label class="check"><input type="checkbox" id="a2hs-never"> 次回以降表示しない</label><button class="btn sm" type="button" id="a2hs-ok">OK</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js?v=2a"></script>
+</body>
+</html>

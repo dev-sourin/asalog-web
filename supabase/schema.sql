@@ -31,6 +31,11 @@ create table if not exists public.profiles (
   updated_at          timestamptz not null default now()
 );
 
+-- あさタイプ診断の結果（migration 003）
+alter table public.profiles add column if not exists type_code text not null default '';
+alter table public.profiles drop constraint if exists profiles_type_code_check;
+alter table public.profiles add constraint profiles_type_code_check check (type_code in ('', 'EFS', 'EFW', 'ELS', 'ELW', 'NFS', 'NFW', 'NLS', 'NLW'));
+
 -- 朝の記録（1人1日1件）
 create table if not exists public.posts (
   id            uuid primary key default gen_random_uuid(),
