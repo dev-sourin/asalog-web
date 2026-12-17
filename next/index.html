@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=pj1">
+<link rel="stylesheet" href="styles.css?v=me1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -157,44 +157,78 @@
       <div class="avatar lg" id="me-av"></div>
       <div style="min-width:0;flex:1"><div class="nm" id="me-name"></div><div class="sub" id="me-sub"></div></div>
     </div>
-    <div id="type-slot"></div>
-    <div class="card" id="pj-card" hidden>
-      <h2>プロジェクト</h2>
-      <div id="pj-list" class="pj-list"></div>
+    <div class="seg me-tabs" role="tablist" aria-label="わたしのページ">
+      <input type="radio" name="metab" id="metab-rec" value="rec" checked><label for="metab-rec">朝ごはん記録</label>
+      <input type="radio" name="metab" id="metab-type" value="type"><label for="metab-type">あさタイプ</label>
+      <input type="radio" name="metab" id="metab-set" value="set"><label for="metab-set">設定</label>
     </div>
-    <div class="stats">
-      <div class="stat"><div class="v" id="s-streak">0</div><div class="k">連続日数</div></div>
-      <div class="stat"><div class="v" id="s-count">0</div><div class="k">記録した朝</div></div>
-      <div class="stat"><div class="v" id="s-sleep">–</div><div class="k">平均睡眠</div></div>
-      <div class="stat"><div class="v" id="s-wake">–</div><div class="k">平均起床</div></div>
+
+    <!-- 記録 -->
+    <div class="me-pane" id="me-rec">
+      <div class="card" id="pj-card" hidden>
+        <h2>プロジェクト</h2>
+        <div id="pj-list" class="pj-list"></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="v" id="s-count">0</div><div class="k">記録した朝</div></div>
+        <div class="stat"><div class="v" id="s-streak">0</div><div class="k">連続日数</div></div>
+        <div class="stat"><div class="v" id="s-month">0</div><div class="k">今月の記録</div></div>
+        <div class="stat"><div class="v" id="s-top">–</div><div class="k">いちばん多い</div></div>
+      </div>
+      <div class="card">
+        <div class="cal-head"><button class="day-nav sm" type="button" id="cal-prev" aria-label="前の月">‹</button><h2 id="cal-title"></h2><button class="day-nav sm" type="button" id="cal-next" aria-label="次の月">›</button></div>
+        <div class="cal" id="cal"></div>
+        <p class="hint" id="cal-hint">日付をタップすると、その朝の記録が見られます。</p>
+      </div>
+      <div class="card">
+        <h2>よく食べたもの</h2>
+        <div class="rank" id="food-rank"></div>
+      </div>
+      <div class="card">
+        <h2>朝ごはんのそろい方</h2>
+        <div class="bal" id="bal-grid"></div>
+        <p class="hint">記録した朝のうち、それぞれが入っていた割合です。</p>
+      </div>
+      <div class="card">
+        <h2>朝ごはんを作った人</h2>
+        <div class="stack" id="maker-stack"></div>
+        <div class="legend" id="maker-legend"></div>
+      </div>
+      <details class="card sleep-card">
+        <summary><h2>睡眠と起きた時間（14日）</h2><span class="hint" id="sleep-sum"></span></summary>
+        <div id="chart"></div>
+        <p class="hint">紺が睡眠、黄色の点が朝ごはんの時刻です。睡眠の記録は任意です。</p>
+      </details>
     </div>
-    <div class="card" id="fav-card">
+
+    <!-- あさタイプ -->
+    <div class="me-pane" id="me-type" hidden>
+      <div id="type-slot"></div>
+      <div class="set-group">
+        <button class="list-row" type="button" id="acct-types">8つのあさタイプ一覧<span class="chev">›</span></button>
+        <button class="list-row" type="button" id="acct-survey">朝のアンケートに答える・答えなおす<span class="chev">›</span></button>
+      </div>
+    </div>
+
+    <!-- 設定 -->
+    <div class="me-pane" id="me-set" hidden>
+      <h3 class="set-h">プロフィール</h3>
+      <div class="set-group">
+        <button class="list-row prof-row" type="button" id="acct-edit"><span class="pr-main"><b id="set-name"></b><small id="set-meta"></small></span><span class="chev">編集 ›</span></button>
+      </div>
+      <h3 class="set-h">記録</h3>
+      <div class="card" id="fav-card">
       <div class="btn-row" style="justify-content:space-between;align-items:center"><h2>いつもの朝ごはん</h2><button class="btn ghost sm" type="button" id="fav-add">＋ 追加</button></div>
       <p class="hint">よく食べる朝ごはんを登録しておくと、記録するときにワンタップで選べます。</p>
       <div class="fav-list" id="fav-list"></div>
     </div>
-    <div class="card">
-      <h2>14日間の睡眠と朝ごはん</h2>
-      <div id="chart"></div>
-      <p class="hint">紺が睡眠、黄色の点が朝ごはんの時刻です。</p>
-    </div>
-    <div class="card">
-      <h2>朝ごはんを作った人</h2>
-      <div class="stack" id="maker-stack"></div>
-      <div class="legend" id="maker-legend"></div>
-    </div>
-    <div class="card">
-      <h2>アルバム</h2>
-      <div class="album" id="album"></div>
-    </div>
-    <div class="card" id="acct">
-      <h2>設定</h2>
-      <div>
-        <button class="list-row" type="button" id="acct-edit">プロフィールを編集<span class="chev">›</span></button>
-        <button class="list-row" type="button" id="acct-notices">お知らせ・スマホ通知の設定<span class="chev">›</span></button>
+      <h3 class="set-h">お知らせ</h3>
+      <div class="set-group">
+        <button class="list-row" type="button" id="acct-notices"><span>お知らせ・スマホ通知</span><span class="chev" id="set-push">›</span></button>
+      </div>
+      <h3 class="set-h">アプリ</h3>
+      <div class="set-group">
         <button class="list-row" type="button" id="acct-a2hs">ホーム画面に追加する方法<span class="chev">›</span></button>
-        <button class="list-row" type="button" id="acct-types">8つのあさタイプ一覧<span class="chev">›</span></button>
-        <button class="list-row" type="button" id="acct-survey">朝のアンケートに答える・答えなおす<span class="chev">›</span></button>
         <details class="row"><summary>データの書き出し・取り込み</summary>
           <div class="inner">
             <div class="btn-row"><button class="btn ghost sm" type="button" id="acct-json">JSONで書き出す</button><button class="btn ghost sm" type="button" id="acct-csv">CSVで書き出す</button></div>
@@ -202,9 +236,13 @@
             <label class="file-btn ghost" style="align-self:flex-start">JSONを選ぶ<input type="file" id="import-file" accept="application/json,.json"></label>
           </div>
         </details>
+      </div>
+      <h3 class="set-h">アカウント</h3>
+      <div class="set-group" id="acct">
         <details class="row"><summary>パスワードを変更</summary>
           <div class="inner"><input type="password" id="acct-newpass" autocomplete="new-password" placeholder="新しいパスワード（8文字以上）"><button class="btn ghost sm" type="button" id="acct-passbtn">変更する</button></div>
         </details>
+        <button class="list-row" type="button" id="acct-logout">ログアウト<span class="chev">›</span></button>
         <details class="row"><summary>退会してデータを削除</summary>
           <div class="inner">
             <p class="hint">アカウント、すべての記録、写真を削除します。元に戻せません。確認のため「削除」と入力してください。</p>
@@ -212,7 +250,6 @@
             <button class="btn danger sm" type="button" id="acct-del">退会してすべて削除する</button>
           </div>
         </details>
-        <button class="list-row" type="button" id="acct-logout">ログアウト<span class="chev">›</span></button>
       </div>
       <div class="status" id="acct-status" role="status"></div>
     </div>
@@ -517,6 +554,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=pj2"></script>
+<script type="module" src="app.js?v=me1"></script>
 </body>
 </html>

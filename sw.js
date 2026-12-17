@@ -19,7 +19,8 @@ self.addEventListener("push", (e) => {
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || "next/", self.registration.scope).href;
+  let url = new URL((e.notification.data && e.notification.data.url) || "next/", self.registration.scope).href;
+  if (!url.startsWith(self.registration.scope)) url = new URL("next/", self.registration.scope).href; // 自分のサイト以外は開かない
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const w of wins) { if (w.url.startsWith(self.registration.scope) && "navigate" in w) { await w.navigate(url); return w.focus(); } }

@@ -50,7 +50,8 @@ Deno.serve(async (req) => {
     });
     let sent = 0, failed = 0;
     const gone: string[] = [];
-    await Promise.all((subs || []).map(async (s) => {
+    const PUSH_HOST = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
+    await Promise.all((subs || []).filter((s) => PUSH_HOST.test(s.endpoint)).map(async (s) => {
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24 });
         sent++;

@@ -383,7 +383,7 @@ $("#join-form").addEventListener("submit", async (e) => {
     store.set("asalog.last", { ...(store.get("asalog.last") || {}), vis: row.default_vis, hidePhoto: row.default_hide_photo });
     const wasEdit = joinMode === "edit";
     await enter();
-    if (wasEdit && me && me.status === "active") { show("me"); toast("保存しました"); }
+    if (wasEdit && me && me.status === "active") { store.set(META_TAB, "set"); show("me"); toast("保存しました"); }
   } catch (err) { st.textContent = "保存できませんでした：" + errText(err); st.classList.add("err"); }
   finally { btn.disabled = false; }
 });
@@ -1180,9 +1180,18 @@ async function renderSurveyResult() {
   $("#survey-progress i").style.width = "100%";
   if (error) toast("回答を保存できませんでした");
 }
+// ---------- わたし ----------
+const META_TAB = "asalog.metab";
+let calMonth = null; // [year, monthIndex]
+function setMeTab(t) {
+  ["rec", "type", "set"].forEach(k => { $("#me-" + k).hidden = k !== t; $("#metab-" + k).checked = k === t; });
+  store.set(META_TAB, t);
+}
+document.querySelectorAll("input[name=metab]").forEach(r => r.addEventListener("change", () => { setMeTab(r.value); window.scrollTo(0, 0); }));
 function renderMe() {
   renderProjects();
   if (!me) return;
+  setMeTab(store.get(META_TAB) || "rec");
   const av = $("#me-av"); av.textContent = me.nickname.slice(0, 1); av.style.background = colorOf(uid);
   const nm = $("#me-name"); nm.replaceChildren(me.nickname);
   if (myType && myType.ready) nm.appendChild(el("span", "pill type", TYPES[myType.code].name));
@@ -1190,10 +1199,60 @@ function renderMe() {
   setText("#me-sub", `${new Date(me.created_at).toLocaleDateString("ja-JP")} から参加${me.bio ? "・" + me.bio : ""}`);
   renderTypeCard();
   renderFavList();
+  renderSettingsSummary();
   const mine = myPosts;
-  const byDate = new Map(mine.map(p => [p.date, p]));
-  $("#s-streak").replaceChildren(String(streakOf(mine)), el("small", null, "日"));
+  const eaten = mine.filter(p => !p.skipped);
+  // stats
+  const now = new Date(), monthKey = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
   $("#s-count").replaceChildren(String(mine.length), el("small", null, "回"));
+  $("#s-streak").replaceChildren(String(streakOf(mine)), el("small", null, "日"));
+  $("#s-month").replaceChildren(String(mine.filter(p => p.date.startsWith(monthKey)).length), el("small", null, "日"));
+  const foodCount = {};
+  eaten.forEach(p => {
+    const tags = (p.tags || []).filter(t => FOOD_NAMES.includes(t));
+    if (tags.length) tags.forEach(t => { foodCount[t] = (foodCount[t] || 0) + 1; });
+    else if (p.menu) foodCount["その他"] = (foodCount["その他"] || 0) + 1;
+  });
+  const ranked = Object.entries(foodCount).sort((a, b) => b[1] - a[1]);
+  const emojiOf = (n) => (FOODS.find(f => f[0] === n) || [, "🍽️"])[1];
+  const top = ranked.find(([n]) => n !== "その他");
+  $("#s-top").replaceChildren(top ? emojiOf(top[0]) : "–");
+  if (top) $("#s-top").title = top[0];
+  // calendar
+  renderCalendar();
+  // food ranking
+  const rank = $("#food-rank"); rank.replaceChildren();
+  if (!ranked.length) rank.appendChild(el("p", "hint", "記録すると、よく食べたものがここに並びます。"));
+  ranked.slice(0, 8).forEach(([n, c]) => {
+    const r = el("div", "rank-row");
+    const bar = el("div", "rank-bar"); const fill = el("i"); fill.style.width = Math.max(6, c / ranked[0][1] * 100) + "%"; bar.appendChild(fill);
+    r.append(el("span", "rank-e", emojiOf(n)), el("span", "rank-n", n), bar, el("span", "rank-c", c + "回"));
+    rank.appendChild(r);
+  });
+  // balance
+  const bal = $("#bal-grid"); bal.replaceChildren();
+  const BAL_ICON = { staple: "🍚", main: "🍳", side: "🥗", soup: "🍲", dairy: "🥛", fruit: "🍎" };
+  Object.keys(BAL_ICON).forEach(k => {
+    const n = eaten.filter(p => (p.balance || []).includes(k)).length;
+    const pctv = eaten.length ? Math.round(n / eaten.length * 100) : 0;
+    const t = el("div", "bal-t"); const meter = el("div", "bal-m"); const f = el("i"); f.style.width = pctv + "%"; meter.appendChild(f);
+    t.append(el("span", "bal-e", BAL_ICON[k]), el("b", null, BAL_LABEL[k] || k), el("span", "bal-p", eaten.length ? pctv + "%" : "–"), meter);
+    bal.appendChild(t);
+  });
+  // makers
+  const counts = {}; let total = 0;
+  mine.forEach(p => { if (p.skipped) { counts.skip = (counts.skip || 0) + 1; total++; } else if (p.maker) { counts[p.maker] = (counts[p.maker] || 0) + 1; total++; } });
+  const stack = $("#maker-stack"), legend = $("#maker-legend"); stack.replaceChildren(); legend.replaceChildren();
+  if (!total) legend.appendChild(el("span", null, "記録するときに作った人を選ぶと、ここに割合が出ます。"));
+  [...MAKERS.map(m => m[0]), "skip"].forEach(k => {
+    if (!counts[k]) return;
+    const color = k === "skip" ? "var(--line)" : MAKER_COLOR[k];
+    const sp = el("span"); sp.style.width = (counts[k] / total * 100) + "%"; sp.style.background = color; stack.appendChild(sp);
+    const li = el("span"); const i = el("i"); i.style.background = color;
+    li.append(i, `${k === "skip" ? "食べなかった" : MAKER_LABEL[k]} ${Math.round(counts[k] / total * 100)}%`); legend.appendChild(li);
+  });
+  // sleep (secondary)
+  const byDate = new Map(mine.map(p => [p.date, p]));
   const chart = $("#chart"); chart.replaceChildren();
   const sleeps = [], wakes = [];
   for (let i = 13; i >= 0; i--) {
@@ -1208,31 +1267,49 @@ function renderMe() {
     if (m != null) sleeps.push(m);
     const w = p ? toMin(p.wake) : null; if (w != null) wakes.push(w);
   }
-  $("#s-sleep").replaceChildren(sleeps.length ? (sleeps.reduce((a, b) => a + b, 0) / sleeps.length / 60).toFixed(1) : "–");
-  if (sleeps.length) $("#s-sleep").appendChild(el("small", null, "h"));
-  setText("#s-wake", wakes.length ? fmtClock(wakes.reduce((a, b) => a + b, 0) / wakes.length) : "–");
-  const counts = {}; let total = 0;
-  mine.forEach(p => { if (p.skipped) { counts.skip = (counts.skip || 0) + 1; total++; } else if (p.maker) { counts[p.maker] = (counts[p.maker] || 0) + 1; total++; } });
-  const stack = $("#maker-stack"), legend = $("#maker-legend"); stack.replaceChildren(); legend.replaceChildren();
-  if (!total) legend.appendChild(el("span", null, "「くわしく記録する」で作った人を選ぶと、ここに割合が出ます。"));
-  [...MAKERS.map(m => m[0]), "skip"].forEach(k => {
-    if (!counts[k]) return;
-    const color = k === "skip" ? "var(--line)" : MAKER_COLOR[k];
-    const s = el("span"); s.style.width = (counts[k] / total * 100) + "%"; s.style.background = color; stack.appendChild(s);
-    const li = el("span"); const i = el("i"); i.style.background = color;
-    li.append(i, `${k === "skip" ? "食べなかった" : MAKER_LABEL[k]} ${Math.round(counts[k] / total * 100)}%`); legend.appendChild(li);
-  });
-  const album = $("#album"); album.replaceChildren();
-  const list = mine.filter(p => !p.skipped).slice(0, 30);
-  if (!list.length) { const c = el("div", "hint", "まだ写真がありません。"); album.appendChild(c); }
-  list.forEach((p, idx) => {
-    const b = el("button"); b.type = "button"; const src = photoSrc(p);
-    if (src) { const img = el("img"); img.alt = p.menu || "朝ごはん"; img.loading = "lazy"; img.src = src; b.appendChild(img); }
-    else { b.style.background = textBg(p); const e = el("span", "album-emoji", mealEmoji(p)); b.appendChild(e); }
-    const [, m, dd] = p.date.split("-").map(Number); b.appendChild(el("span", "d", `${m}/${dd}`));
-    b.addEventListener("click", () => openStory(list, idx));
-    album.appendChild(b);
-  });
+  setText("#sleep-sum", sleeps.length || wakes.length
+    ? [sleeps.length ? `平均睡眠 ${(sleeps.reduce((a, b) => a + b, 0) / sleeps.length / 60).toFixed(1)}時間` : "", wakes.length ? `平均起床 ${fmtClock(wakes.reduce((a, b) => a + b, 0) / wakes.length)}` : ""].filter(Boolean).join("・")
+    : "まだ記録がありません");
+}
+function renderCalendar() {
+  const now = new Date();
+  if (!calMonth) calMonth = [now.getFullYear(), now.getMonth()];
+  const [y, m] = calMonth;
+  setText("#cal-title", `${y}年${m + 1}月の朝ごはん`);
+  const first = myPosts.reduce((a, p) => (a && a < p.date ? a : p.date), null);
+  const minKey = first ? first.slice(0, 7) : `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+  const curKey = `${y}-${pad(m + 1)}`;
+  $("#cal-prev").disabled = curKey <= minKey;
+  $("#cal-next").disabled = y > now.getFullYear() || (y === now.getFullYear() && m >= now.getMonth());
+  const monthPosts = myPosts.filter(p => p.date.startsWith(curKey)).sort((a, b) => a.date.localeCompare(b.date));
+  const byDate = new Map(monthPosts.map(p => [p.date, p]));
+  const cal = $("#cal"); cal.replaceChildren();
+  WEEK.forEach((w, i) => cal.appendChild(el("span", "cal-w" + (i === 0 ? " sun" : i === 6 ? " sat" : ""), w)));
+  const startDow = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), todayKey = ymd(now);
+  for (let i = 0; i < startDow; i++) cal.appendChild(el("span", "cal-d blank"));
+  for (let d = 1; d <= days; d++) {
+    const key = `${curKey}-${pad(d)}`, p = byDate.get(key);
+    const c = el(p ? "button" : "span", "cal-d" + (key === todayKey ? " today" : "") + (key > todayKey ? " future" : "") + (p ? " has" : "") + (p && p.skipped ? " skip" : ""));
+    if (p) {
+      c.type = "button"; c.setAttribute("aria-label", `${m + 1}月${d}日 ${p.skipped ? "食べなかった" : (p.menu || (p.tags || []).join("、") || "朝ごはん")}`);
+      const src = photoSrc(p);
+      if (src) { const img = el("img"); img.alt = ""; img.loading = "lazy"; img.src = src; c.appendChild(img); }
+      else { c.style.background = p.skipped ? "var(--surface-2)" : textBg(p); c.appendChild(el("span", "cal-e", mealEmoji(p))); }
+      c.addEventListener("click", () => openStory(monthPosts, monthPosts.indexOf(p)));
+    }
+    c.appendChild(el("span", "cal-n", String(d)));
+    cal.appendChild(c);
+  }
+  setText("#cal-hint", monthPosts.length ? `${monthPosts.filter(p => !p.skipped).length}日分の朝ごはん。日付をタップすると、その朝の記録が見られます。` : "この月の記録はまだありません。");
+}
+$("#cal-prev").addEventListener("click", () => { const [y, m] = calMonth; calMonth = m === 0 ? [y - 1, 11] : [y, m - 1]; renderCalendar(); });
+$("#cal-next").addEventListener("click", () => { const [y, m] = calMonth; calMonth = m === 11 ? [y + 1, 0] : [y, m + 1]; renderCalendar(); });
+async function renderSettingsSummary() {
+  setText("#set-name", me.nickname);
+  const aff = AFF_LABEL[myPrivate.affiliation];
+  setText("#set-meta", ["名前・色・ひとこと", aff ? `立場：${aff}${myPrivate.university ? "（" + myPrivate.university + "）" : ""}` : "立場：未回答"].join("　"));
+  const sub = (typeof pushSupported === "function" && pushSupported()) ? await currentSub() : null;
+  setText("#set-push", sub ? "通知オン ›" : "›");
 }
 
 
@@ -1715,7 +1792,7 @@ function renderAdminPj() {
       acts.appendChild(b);
     });
     const del = el("button", "pill-btn danger", "削除"); del.type = "button";
-    del.addEventListener("click", () => armed(del, async () => { const { error } = await sb.from("projects").delete().eq("id", p.id); if (error) throw error; toast("削除しました"); loadAdminPj(); }));
+    del.addEventListener("click", () => armed(del, async () => { const { error } = await sb.from("projects").delete().eq("id", p.id); if (error) throw error; toast("削除しました"); loadAdminPj(); loadNotices(); }, "エントリーと関連のお知らせも消えます。もう一度押す"));
     acts.appendChild(del); row.appendChild(acts);
     const det = el("details", "row"); const sm = el("summary", null, `エントリー（${ents.length}件）`); det.appendChild(sm);
     const inner = el("div", "inner");
