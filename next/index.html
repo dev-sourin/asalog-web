@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3a">
+<link rel="stylesheet" href="styles.css?v=3b">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -175,6 +175,7 @@
         <button class="list-row" type="button" id="acct-edit">プロフィールを編集<span class="chev">›</span></button>
         <button class="list-row" type="button" id="acct-a2hs">ホーム画面に追加する方法<span class="chev">›</span></button>
         <button class="list-row" type="button" id="acct-types">8つのあさタイプ一覧<span class="chev">›</span></button>
+        <button class="list-row" type="button" id="acct-survey">朝のアンケートに答える・答えなおす<span class="chev">›</span></button>
         <details class="row"><summary>データの書き出し・取り込み</summary>
           <div class="inner">
             <div class="btn-row"><button class="btn ghost sm" type="button" id="acct-json">JSONで書き出す</button><button class="btn ghost sm" type="button" id="acct-csv">CSVで書き出す</button></div>
@@ -198,21 +199,38 @@
     </div>
   </section>
 
+  <!-- 1-minute morning survey -->
+  <section class="view" id="view-survey">
+    <div class="survey-top">
+      <button class="icon-btn" type="button" id="survey-back">‹ 戻る</button>
+      <span class="survey-count" id="survey-count"></span>
+      <button class="icon-btn" type="button" id="survey-skip">あとで</button>
+    </div>
+    <div class="survey-progress" id="survey-progress"><i></i></div>
+    <div class="survey-intro">
+      <b>1分でわかる、あなたの朝</b>
+      <span>いくつかの質問に答えると、記録がたまる前から「あさタイプ」を予想します。</span>
+    </div>
+    <div id="survey-body"></div>
+  </section>
+
   <!-- types list -->
   <section class="view" id="view-types">
     <button class="icon-btn" type="button" id="types-back" style="align-self:flex-start">‹ 戻る</button>
     <div class="card">
-      <h2>8つのあさタイプ</h2>
-      <p class="hint">直近30日の記録から、3つの軸で判定します。医学的な診断ではありません。</p>
+      <h2>あさタイプ診断</h2>
+      <p class="hint">あなたの朝には、あなたらしさがある。直近30日間の朝ごはんの記録から、あなたの朝の性格を8つのタイプに分けます（7日分の記録から診断）。</p>
       <div class="types-grid" id="types-grid"></div>
     </div>
     <div class="card">
-      <h2>判定の仕組み</h2>
+      <h2>あなたの朝をつくる3つの軸</h2>
       <ul class="rules">
-        <li><b>朝型 / 夜型</b>：起きた時間（記録がなければ朝ごはんを投稿した時間）が、午前7時半より早いか遅いか。</li>
-        <li><b>しっかり / 軽め</b>：「何を食べた？」で選んだものから、主食・おかず・野菜・汁物などが3種類以上そろった朝が半分以上あるか。</li>
-        <li><b>きっちり / ゆらぎ</b>：その時間のばらつきが、前後45分におさまっているか。</li>
+        <li><b>🌅 朝の始まり（早起き型 E / ゆっくり型 N）</b>：記録した日のうち、7時30分より前に起きた日が50%以上なら早起き型。起きた時間の記録がない日は、朝ごはんを投稿した時間で代わりに判定します。</li>
+        <li><b>🍳 朝食スタイル（充実型 F / シンプル型 L）</b>：主食・主菜・野菜・汁物・果物・乳製品のうち、3つ以上そろった日が50%以上なら充実型。飲みものは数えず、食べなかった日は0として数えます。</li>
+        <li><b>🕰️ 生活リズム（安定型 S / 自由型 W）</b>：いつもの起床時間（中央値）から前後45分以内に起きた日が70%以上なら安定型。</li>
+        <li><b>🔁 朝食の変化（定番型 / 変化型）</b>：いつもの組み合わせに近い朝ごはんの割合。タイプには入れず、おまけとして表示します。</li>
       </ul>
+      <p class="hint">性格の描写はエンターテインメントです。医学的な診断ではありません。基準は使われ方を見ながら調整します。</p>
     </div>
   </section>
 
@@ -273,6 +291,7 @@
 
     <!-- page 1: basics -->
     <div class="sheet-body" id="page-basic">
+      <div class="rec-me" id="rec-me"></div>
       <input type="date" id="date" aria-label="日付" hidden>
       <div class="shot" id="shot">
         <div class="pick" id="shot-pick">
@@ -432,6 +451,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=3a"></script>
+<script type="module" src="app.js?v=3b"></script>
 </body>
 </html>

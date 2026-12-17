@@ -57,47 +57,84 @@ const STATUS_LABEL = { active: "参加中", pending: "承認待ち", blocked: "�
 
 // ---------- あさタイプ ----------
 const TYPES = {
-  EFS: { name: "朝日の料理長", desc: "早起きして、しっかり朝ごはん。起きる時間も毎日ほぼ同じ。朝をいちばん上手に使いこなす、安定感ナンバーワンのタイプ。", tip: "いつもの朝ごはんに、季節の食材を一品足してみると、毎朝がもっと楽しくなります。", grad: ["#FFB020", "#FF5A3D"] },
-  EFW: { name: "気まぐれ朝市", desc: "早起きで、朝ごはんもしっかり。でも起きる時間はその日の気分しだい。朝の時間を自由に楽しむタイプ。", tip: "起きる時間を前後30分にそろえると、朝ごはんの準備がもっとラクになります。", grad: ["#FF8A3D", "#FF3D7F"] },
-  ELS: { name: "始発のひと口", desc: "早起きで、毎日きっちり同じリズム。朝ごはんは軽めにさっと済ませる、身軽な朝のプロ。", tip: "果物やヨーグルトを1つ足すだけで、軽めの朝でも満足感が上がります。", grad: ["#2EA8FF", "#6C63FF"] },
-  ELW: { name: "朝さんぽ派", desc: "早起きだけど、朝の過ごし方は気まま。朝ごはんは軽めに、身軽に一日を始める自由人。", tip: "前の晩に「明日の朝ごはん」を1つ決めておくと、朝に迷いません。", grad: ["#18C29C", "#2EA8FF"] },
-  NFS: { name: "ブランチ職人", desc: "夜はゆっくり。朝ごはんは遅めでも、しっかり。毎日同じリズムを守る、こだわりの職人肌。", tip: "起きてすぐ窓辺で光を浴びると、朝のスタートがもっとスムーズになります。", grad: ["#8B5CF6", "#FF3D7F"] },
-  NFW: { name: "週末ホテル朝食", desc: "夜型で、起きる時間は日によっていろいろ。でも食べる朝は、しっかり豪華。朝ごはんを楽しむ天才。", tip: "平日も「ちょっと豪華」な一品を入れると、毎朝が楽しみになります。", grad: ["#A855F7", "#FF8A3D"] },
-  NLS: { name: "月夜のミニマリスト", desc: "夜型で、リズムはきっちり。朝ごはんはシンプルに。自分のペースを大切にするタイプ。", tip: "起きたらまず水かお茶を一杯。小さな習慣から朝ごはんが始まります。", grad: ["#4F46E5", "#8B5CF6"] },
-  NLW: { name: "ねぼすけ自由人", desc: "夜型で、朝はのんびり気まま。朝ごはんは軽めが定番。マイペースが何よりの強み。", tip: "まずは「撮るだけ」でOK。毎朝の記録を続けると、自分のリズムが見えてきます。", grad: ["#6366F1", "#C084FC"] },
+  EFS: { emoji: "👨‍🍳", name: "朝の司令塔", catch: "一日の成功は、朝食から。", desc: "早起きも、充実した朝食も、規則正しい生活もお手のもの。自分なりの朝のルーティンを持ち、一日のスタートを大切にするタイプです。", say: "朝のうちにやっておこう", strong: "計画性", weak: "予定外の出来事", foods: "🍚 🐟 🥚 🥗 🍵", grad: ["#FFB020", "#FF5A3D"] },
+  EFW: { emoji: "🧑‍🌾", name: "朝市の冒険家", catch: "今日の朝は、今日決める。", desc: "朝からしっかり食べたいけれど、毎日同じ時間に縛られるのは少し苦手。早い時間から活動しながら、その日の気分も大切にするタイプです。", say: "今日は何を食べようかな", strong: "好奇心", weak: "気分に左右されがち", foods: "🥖 🍳 🥓 🍎 🥛", grad: ["#FF8A3D", "#FF3D7F"] },
+  ELS: { emoji: "🏃", name: "早朝の合理主義者", catch: "最小限の朝食で、最大限の一日を。", desc: "決まった時間に起きて、さっと朝食を済ませる。朝の時間を有効活用したい、効率重視のスマートなタイプです。", say: "朝の5分は大きい", strong: "効率性", weak: "余白を忘れがち", foods: "🍞 ☕", grad: ["#2EA8FF", "#6C63FF"] },
+  ELW: { emoji: "🐦", name: "気ままな早起き鳥", catch: "朝の自由時間は、誰にも譲れない。", desc: "早起きだけれど、決まったルーティンにはこだわらない。軽めの朝食とともに、その日ならではの朝の時間を楽しむタイプです。", say: "せっかく早く起きたし", strong: "身軽さ", weak: "時間を忘れがち", foods: "🍌 🥛", grad: ["#18C29C", "#2EA8FF"] },
+  NFS: { emoji: "🥞", name: "ブランチの職人", catch: "朝はゆっくり、食事は丁寧に。", desc: "朝のスタートは少し遅め。それでも自分の生活リズムを守りながら、充実した朝食を楽しむタイプです。", say: "ちゃんと食べてから出よう", strong: "自分のペースを守れる", weak: "早朝の集合", foods: "🍞 🍳 🥗 🥓 ☕", grad: ["#8B5CF6", "#FF3D7F"] },
+  NFW: { emoji: "🥐", name: "休日の美食家", catch: "毎朝が、ちょっとしたバカンス。", desc: "起きる時間は日によってさまざま。それでも朝食にはしっかり満足感を求める、朝の楽しみを大切にするタイプです。", say: "せっかくだから、おいしいものを", strong: "楽しみを見つける力", weak: "朝と昼の境界線", foods: "🥐 🍳 🍓 🥗 🧃", grad: ["#A855F7", "#FF8A3D"] },
+  NLS: { emoji: "☕", name: "静かなミニマリスト", catch: "いつもの時間、いつもの一杯。", desc: "少し遅めの決まった時間に、シンプルな朝食で一日を始める。自分にとって心地よい朝のかたちを知っているタイプです。", say: "いつものでいい", strong: "継続力", weak: "急な予定変更", foods: "☕ 🥐", grad: ["#4F46E5", "#8B5CF6"] },
+  NLW: { emoji: "🦥", name: "まどろみの自由人", catch: "世界が動き出しても、私は私。", desc: "起きる時間も朝食も、その日の自分に合わせたい。必要なものだけを取り入れながら、マイペースに一日を始めるタイプです。", say: "あと5分だけ", strong: "柔軟性", weak: "スヌーズボタン", foods: "🥛 🍌", grad: ["#6366F1", "#C084FC"] },
 };
+// each axis: the first label is the side its percentage measures
 const AXES = [
-  { key: "E", pos: "朝型", neg: "夜型", posCode: "E", negCode: "N" },
-  { key: "F", pos: "しっかり", neg: "軽め", posCode: "F", negCode: "L" },
-  { key: "S", pos: "きっちり", neg: "ゆらぎ", posCode: "S", negCode: "W" },
+  { key: "E", icon: "🌅", title: "朝の始まり", pos: "早起き型", neg: "ゆっくり型", posCode: "E", negCode: "N", th: 50 },
+  { key: "F", icon: "🍳", title: "朝食スタイル", pos: "充実型", neg: "シンプル型", posCode: "F", negCode: "L", th: 50 },
+  { key: "S", icon: "🕰️", title: "生活リズム", pos: "安定型", neg: "自由型", posCode: "S", negCode: "W", th: 70 },
 ];
-const TYPE_MIN = 5;
+const BONUS_AXIS = { key: "R", icon: "🔁", title: "朝食の変化", pos: "定番型", neg: "変化型", th: 50 };
+const TYPE_MIN = 7;
+const EARLY_LINE = 7 * 60 + 30;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-// morning time = wake-up time if recorded, else breakfast time, else the time the post was made (if in the morning)
-function morningMin(p) {
-  const w = toMin(p.wake); if (w != null) return w;
-  const b = toMin(p.bft); if (b != null) return b;
-  if (p.created_at && p.date) { const d = new Date(p.created_at); if (ymd(d) === p.date) { const m = d.getHours() * 60 + d.getMinutes(); if (m >= 4 * 60 && m < 12 * 60) return m; } }
+const median = (arr) => { const a = arr.slice().sort((x, y) => x - y); const m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+// wake-up time if recorded; otherwise breakfast time, then the time of posting (morning only) as a stand-in
+function morningInfo(p) {
+  const w = toMin(p.wake); if (w != null) return { m: w, proxy: false };
+  const b = toMin(p.bft); if (b != null) return { m: b, proxy: true };
+  if (p.created_at && p.date) { const d = new Date(p.created_at); if (ymd(d) === p.date) { const m = d.getHours() * 60 + d.getMinutes(); if (m >= 4 * 60 && m < 12 * 60) return { m, proxy: true }; } }
   return null;
 }
+function morningMin(p) { const i = morningInfo(p); return i ? i.m : null; }
+const categoriesOf = (p) => p.skipped ? 0 : (p.balance || []).filter(Boolean).length;
 function computeType(list) {
   const since = new Date(); since.setDate(since.getDate() - 29); const key = ymd(since);
   const recent = list.filter(p => p.date >= key);
-  const timed = recent.filter(p => morningMin(p) != null);
+  const timed = recent.map(morningInfo).filter(Boolean);
   if (recent.length < TYPE_MIN || timed.length < TYPE_MIN) return { ready: false, have: Math.min(recent.length, timed.length), need: TYPE_MIN };
-  // 1) chronotype: average morning time vs 07:30 (±1.5h spans the scale)
-  const ms = timed.map(morningMin);
-  const avg = ms.reduce((a, b) => a + b, 0) / ms.length;
-  const e = clamp((7.5 * 60 - avg) / 90, -1, 1);
-  // 2) fullness: share of mornings with 3+ food groups
-  const full = recent.filter(p => !p.skipped && (p.balance || []).length >= 3).length;
-  const ratio = full / recent.length;
-  const f = clamp((ratio - 0.5) * 2, -1, 1);
-  // 3) regularity: spread of morning times
-  const sd = Math.sqrt(ms.reduce((a, b) => a + (b - avg) ** 2, 0) / ms.length);
-  const sv = clamp((45 - sd) / 45, -1, 1);
-  const code = (e >= 0 ? "E" : "N") + (f >= 0 ? "F" : "L") + (sv >= 0 ? "S" : "W");
-  return { ready: true, code, n: recent.length, axes: { E: e, F: f, S: sv }, avg, ratio, sd };
+  const ms = timed.map(t => t.m);
+  // ① share of days started before 7:30
+  const E = Math.round(ms.filter(m => m < EARLY_LINE).length / ms.length * 100);
+  // ② share of days with 3+ food groups (drinks don't count, no breakfast = 0)
+  const F = Math.round(recent.filter(p => categoriesOf(p) >= 3).length / recent.length * 100);
+  // ③ share of days within ±45 min of the usual (median) time
+  const med = median(ms);
+  const S = Math.round(ms.filter(m => Math.abs(m - med) <= 45).length / ms.length * 100);
+  // bonus: how often breakfast looks like the usual one (Jaccard ≥ 0.6 with the most common set)
+  const sets = recent.filter(p => !p.skipped && (p.tags || []).length).map(p => [...new Set(p.tags)].sort());
+  let R = null;
+  if (sets.length >= 3) {
+    const counts = {}; sets.forEach(x => { const k = x.join("|"); counts[k] = (counts[k] || 0) + 1; });
+    const mode = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0].split("|");
+    const jac = (a, b) => { const A = new Set(a), Bs = new Set(b); const inter = [...A].filter(x => Bs.has(x)).length; return inter / new Set([...a, ...b]).size; };
+    R = Math.round(sets.filter(x => jac(x, mode) >= 0.6).length / sets.length * 100);
+  }
+  const code = (E >= 50 ? "E" : "N") + (F >= 50 ? "F" : "L") + (S >= 70 ? "S" : "W");
+  const foodCount = {}; recent.forEach(p => (p.tags || []).forEach(t => { foodCount[t] = (foodCount[t] || 0) + 1; }));
+  const topFood = Object.entries(foodCount).sort((a, b) => b[1] - a[1])[0];
+  const wakes = recent.map(p => toMin(p.wake)).filter(v => v != null);
+  return {
+    ready: true, code, n: recent.length, pct: { E, F, S, R },
+    stats: { wakeMedian: wakes.length ? median(wakes) : null, morningMedian: med, avgCats: recent.reduce((a, p) => a + categoriesOf(p), 0) / recent.length, topFood: topFood ? topFood[0] : "", proxyDays: timed.filter(t => t.proxy).length },
+  };
+}
+// survey answers → predicted type (same scales as above, 0–100)
+const SURVEY = [
+  { id: "wake", q: "平日は、だいたい何時に起きる？", opts: [["〜6時前", 100], ["6時台", 80], ["7時〜7時半", 60], ["7時半〜8時台", 25], ["9時以降", 5]] },
+  { id: "alarm", q: "朝の目覚めは？", opts: [["目覚ましなしで起きられる", 15], ["目覚まし1回で起きる", 0], ["二度寝・スヌーズしがち", -15]] },
+  { id: "steady", q: "起きる時間は、毎日そろっている？", opts: [["ほぼ毎日同じ", 90], ["30分くらいずれる", 75], ["1時間くらいずれる", 40], ["日によってバラバラ", 10]] },
+  { id: "amount", q: "朝ごはんは、どのくらい食べる？", opts: [["ほぼ毎日しっかり", 85], ["毎日、軽めに", 30], ["食べたり食べなかったり", 25], ["ほとんど食べない", 5]] },
+  { id: "style", q: "いつもの朝ごはんに近いのは？", opts: [["🍚 ごはん・おかず・汁物", 95], ["🍞 パン・卵・サラダ", 85], ["🍙 パンかおにぎりだけ", 25], ["🍌 果物やヨーグルトだけ", 20], ["☕ 飲みものだけ", 0]] },
+  { id: "menu", q: "朝ごはんのメニューは？", opts: [["だいたい毎日同じ", 90], ["いくつかを順番に", 50], ["毎日ちがうものを", 10]] },
+  { id: "maker", q: "朝ごはんは、だれが用意することが多い？", opts: [["🧑‍🍳 自分", "self"], ["🏠 家族・同居人", "family"], ["🍽️ お店・外食", "shop"], ["🛒 買ったもの", "bought"]] },
+];
+function surveyType(ans) {
+  const v = (id) => { const q = SURVEY.find(x => x.id === id); const o = q && q.opts[ans[id]]; return o ? o[1] : null; };
+  if (v("wake") == null || v("steady") == null || v("amount") == null || v("style") == null) return null;
+  const E = clamp(Math.round(v("wake") + (v("alarm") || 0)), 0, 100);
+  const F = Math.round((v("amount") + v("style")) / 2);
+  const S = v("steady");
+  const R = v("menu");
+  return { code: (E >= 50 ? "E" : "N") + (F >= 50 ? "F" : "L") + (S >= 70 ? "S" : "W"), pct: { E, F, S, R } };
 }
 const typeGrad = (code) => { const t = TYPES[code]; return t ? `linear-gradient(140deg, ${t.grad[0]}, ${t.grad[1]})` : "var(--brand)"; };
 
@@ -219,8 +256,9 @@ async function enter() {
     if (me.status !== "active") { renderWait(); show("wait"); return; }
     show("home");
     renderFeedSkeleton();
+    await loadSurvey();
     await loadFeed();
-    maybeShowA2HS();
+    if (needsSurvey()) openSurvey(false); else maybeShowA2HS();
   } catch (e) {
     setGate("読み込めませんでした", "通信状況を確認して、ページを開き直してください。（" + errText(e) + "）");
   }
@@ -371,7 +409,7 @@ async function signPhotos(list) {
 }
 function updateMyType() {
   myType = computeType(myPosts);
-  const code = myType.ready ? myType.code : "";
+  const code = myType.ready ? myType.code : (mySurvey && mySurvey.code) || "";
   if (me && (me.type_code || "") !== code && "type_code" in me) {
     sb.from("profiles").update({ type_code: code }).eq("id", uid).then(({ error }) => { if (!error) { me.type_code = code; profiles[uid] = { ...profiles[uid], type_code: code }; } });
   }
@@ -399,7 +437,7 @@ function sleepBar(p, withScale) {
 const photoSrc = (p) => (p.photo_path && photoUrls[p.photo_path]) || null;
 const nameOf = (id) => (profiles[id] && profiles[id].nickname) || (id === uid ? "あなた" : "メンバー");
 const colorOf = (id) => { const c = profiles[id] && profiles[id].color; return COLORS.includes(c) ? c : "#8A93A6"; };
-const typeOf = (id) => { if (id === uid && myType && myType.ready) return myType.code; const c = profiles[id] && profiles[id].type_code; return TYPES[c] ? c : ""; };
+const typeOf = (id) => { if (id === uid && myType && myType.ready) return myType.code; if (id === uid && mySurvey && mySurvey.code) return mySurvey.code; const c = profiles[id] && profiles[id].type_code; return TYPES[c] ? c : ""; };
 function avatarEl(id, cls) { const a = el("div", "avatar" + (cls ? " " + cls : ""), nameOf(id).slice(0, 1)); a.style.background = colorOf(id); return a; }
 function armed(b, fn, label = "もう一度押すと実行") {
   if (b.dataset.armed !== "1") { const orig = b.textContent; b.dataset.armed = "1"; b.textContent = label; setTimeout(() => { if (b.isConnected && b.dataset.armed === "1") { b.dataset.armed = ""; b.textContent = orig; } }, 3000); return; }
@@ -612,7 +650,8 @@ function renderDayPage(i) {
     else { const t = el("div", "txt emoji", mealEmoji(p)); t.style.background = textBg(p); t.style.fontSize = Math.round(size * 0.46) + "px"; t.setAttribute("aria-hidden", "true"); bub.appendChild(t); }
     const n = (likes[p.id] || new Set()).size; if (n) { const r = el("span", "bub-react", String(n)); bub.appendChild(r); }
     if (p.author === uid) b.classList.add("mine"); else if (!seen.has(p.id)) b.classList.add("unseen");
-    b.append(bub, el("span", "bub-name", p.author === uid ? "あなた" : nameOf(p.author)));
+    const te = typeOf(p.author) ? TYPES[typeOf(p.author)].emoji + " " : "";
+    b.append(bub, el("span", "bub-name", te + (p.author === uid ? "あなた" : nameOf(p.author))));
     b.setAttribute("aria-label", `${nameOf(p.author)}の朝ごはん${p.menu ? "：" + p.menu : ""}`);
     const idx = list.indexOf(p);
     b.addEventListener("click", () => openStory(list, idx));
@@ -691,7 +730,7 @@ function showStory(i) {
   const av = $("#story-av"); av.textContent = nameOf(p.author).slice(0, 1); av.style.background = colorOf(p.author);
   setText("#story-name", p.author === uid ? `${nameOf(p.author)}（あなた）` : nameOf(p.author));
   const t = typeOf(p.author);
-  setText("#story-sub", [shortDay(p.date), t ? TYPES[t].name : ""].filter(Boolean).join("・"));
+  setText("#story-sub", [shortDay(p.date), t ? `${TYPES[t].emoji} ${TYPES[t].name}` : ""].filter(Boolean).join("・"));
   setText("#story-menu", src ? (p.menu || "") : "");
   const times = $("#story-times"); times.replaceChildren();
   [["寝た", p.bed], ["起きた", p.wake], ["食べた", p.skipped ? "" : p.bft]].forEach(([k, v]) => { if (!v) return; const s = el("span"); s.append(k + " ", el("b", null, v)); times.appendChild(s); });
@@ -798,6 +837,13 @@ function showPage(detail) {
 }
 $("#to-detail").addEventListener("click", () => showPage(true));
 $("#to-basic").addEventListener("click", () => showPage(false));
+function renderRecMe() {
+  const box = $("#rec-me"); box.replaceChildren(); if (!me) return;
+  box.appendChild(avatarEl(uid));
+  const t = typeOf(uid);
+  const txt = el("div"); txt.append(el("b", null, me.nickname), el("span", null, t ? `${TYPES[t].emoji} ${TYPES[t].name}（${t}）` : "あさタイプはまだ診断中"));
+  box.appendChild(txt);
+}
 function syncDateLabel() {
   const d = $("#date").value; setText("#date-label", d === todayKey() ? "今日" : (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : "今日"));
 }
@@ -864,6 +910,7 @@ function loadOwnForDate() {
     setText("#sheet-title", isToday ? "今朝の記録" : "朝の記録"); setText("#submit", "投稿する");
   }
   document.querySelectorAll("#fav-row .fav-chip").forEach(c => c.setAttribute("aria-pressed", "false"));
+  renderRecMe();
   syncDateLabel(); showPage(false); syncForm(); syncFavSave(); setStatus("");
 }
 $("#date").addEventListener("change", () => { $("#date").hidden = true; loadOwnForDate(); });
@@ -929,44 +976,88 @@ $("#rec-form").addEventListener("submit", async (e) => {
 });
 
 // ---------- me ----------
-function axisRow(ax, v) {
-  const r = el("div", "axis");
-  const l = el("span", v < 0 ? "on" : "off", ax.neg), rr = el("span", v >= 0 ? "on" : "off", ax.pos);
-  const bar = el("div", "bar"); const dot = el("i"); dot.style.left = (50 + v * 50) + "%"; bar.appendChild(dot);
-  r.append(l, bar, rr); return r;
+// one axis: "早起き型 23% [bar] 77% ゆっくり型"
+function axisRow(ax, pct) {
+  const r = el("div", "axis2");
+  const on = pct >= ax.th;
+  r.appendChild(el("div", "axis2-title", `${ax.icon} ${ax.title}`));
+  const line = el("div", "axis2-line");
+  const l = el("span", "axis2-side" + (on ? " on" : ""), `${ax.pos} ${pct}%`);
+  const bar = el("div", "axis2-bar"); const fill = el("i"); fill.style.width = pct + "%"; bar.appendChild(fill);
+  const rr = el("span", "axis2-side right" + (on ? "" : " on"), `${100 - pct}% ${ax.neg}`);
+  line.append(l, bar, rr); r.appendChild(line);
+  return r;
+}
+function typeHeader(c, code, kicker) {
+  const info = TYPES[code];
+  c.style.background = typeGrad(code);
+  c.append(el("div", "kicker", kicker), el("div", "type-emoji", info.emoji));
+  const h = el("h2"); h.append("あなたは「", el("span", null, info.name), "」"); c.appendChild(h);
+  c.append(el("div", "code", code.split("").join(" ")), el("p", "catch", info.catch), el("p", null, info.desc));
+}
+function typeTraits(info) {
+  const d = el("dl", "traits");
+  [["口癖", `「${info.say}」`], ["朝の強み", info.strong], ["朝の弱点", info.weak], ["イメージ朝食", info.foods]].forEach(([k, v]) => d.append(el("dt", null, k), el("dd", null, v)));
+  return d;
 }
 function renderTypeCard() {
   const slot = $("#type-slot"); slot.replaceChildren();
   const t = myType || computeType(myPosts);
+  const sv = mySurvey && mySurvey.code && TYPES[mySurvey.code] ? mySurvey : null;
   const c = el("div", "type-card");
-  if (!t.ready) {
+  if (!t.ready && !sv) {
     c.style.background = "linear-gradient(140deg,#FF8A3D,#FF3D7F 55%,#8B5CF6)";
-    c.append(el("div", "kicker", "あさタイプ診断"), el("h2", null, `あと${Math.max(1, t.need - t.have)}日記録すると、あなたのタイプがわかります`));
+    c.append(el("div", "kicker", "あさタイプ診断"), el("h2", null, "あなたの朝には、あなたらしさがある。"));
+    c.appendChild(el("p", null, `直近30日の朝ごはんの記録から、あなたの朝の性格を8つのタイプに分けます。あと${Math.max(1, t.need - t.have)}日記録すると診断できます。`));
     const pr = el("div", "type-progress"); const i = el("i"); i.style.width = (t.have / t.need * 100) + "%"; pr.appendChild(i); c.appendChild(pr);
-    c.appendChild(el("p", null, "朝ごはんの記録（食べたもの・時間）から、朝型/夜型、しっかり/軽め、きっちり/ゆらぎの3つの軸で8タイプに分けます。"));
-    const row = el("div", "btn-row"); const b = el("button", "btn sm ghost", "8つのタイプを見る"); b.type = "button"; b.addEventListener("click", () => show("types")); row.appendChild(b); c.appendChild(row);
-    slot.appendChild(c); return;
+    const row = el("div", "btn-row");
+    if (surveyAvailable) { const q = el("button", "btn sm", "1分アンケートで予想タイプを見る"); q.type = "button"; q.addEventListener("click", () => openSurvey(true)); row.appendChild(q); }
+    const b = el("button", "btn sm ghost", "8つのタイプ"); b.type = "button"; b.addEventListener("click", () => show("types")); row.appendChild(b);
+    c.appendChild(row); slot.appendChild(c); return;
   }
-  const info = TYPES[t.code];
-  c.style.background = typeGrad(t.code);
-  c.append(el("div", "kicker", "あなたのあさタイプ"), el("div", "code", t.code), el("h2", null, info.name), el("p", null, info.desc));
-  const axes = el("div", "axes"); AXES.forEach(ax => axes.appendChild(axisRow(ax, t.axes[ax.key]))); c.appendChild(axes);
-  const tips = el("div", "tips"); tips.append(el("b", null, "おすすめ"), info.tip); c.appendChild(tips);
-  c.appendChild(el("p", null, `直近30日の${t.n}日分の記録から判定・医学的な診断ではありません`)).style.fontSize = "11px";
+  if (!t.ready) {
+    typeHeader(c, sv.code, "アンケートからの予想タイプ");
+    const axes = el("div", "axes2"); AXES.forEach(ax => axes.appendChild(axisRow(ax, sv.pct[ax.key]))); c.appendChild(axes);
+    c.appendChild(typeTraits(TYPES[sv.code]));
+    c.appendChild(el("p", "small", `あと${Math.max(1, t.need - t.have)}日記録すると、毎日の記録からの診断に切り替わります。`));
+    const pr = el("div", "type-progress"); const i = el("i"); i.style.width = (t.have / t.need * 100) + "%"; pr.appendChild(i); c.appendChild(pr);
+    const row = el("div", "btn-row");
+    const share = el("button", "btn sm"); share.type = "button"; share.append(svgUse("i-share"), "シェアする"); share.addEventListener("click", () => shareType(sv.code, sv.pct, true));
+    const re = el("button", "btn sm ghost", "答えなおす"); re.type = "button"; re.addEventListener("click", () => openSurvey(true));
+    row.append(share, re); c.appendChild(row); slot.appendChild(c); return;
+  }
+  typeHeader(c, t.code, "あなたのあさタイプ");
+  const sub = el("div", "type-sec"); sub.appendChild(el("b", null, "あなたの朝の個性"));
+  const axes = el("div", "axes2"); AXES.forEach(ax => axes.appendChild(axisRow(ax, t.pct[ax.key])));
+  if (t.pct.R != null) axes.appendChild(axisRow(BONUS_AXIS, t.pct.R));
+  sub.appendChild(axes); c.appendChild(sub);
+  c.appendChild(typeTraits(TYPES[t.code]));
+  const st = el("div", "type-sec"); st.appendChild(el("b", null, "あなたの直近30日"));
+  const ul = el("ul", "type-stats");
+  const add = (k, v) => { const li = el("li"); li.append(el("span", null, k), el("b", null, v)); ul.appendChild(li); };
+  if (t.stats.wakeMedian != null) add("🌤️ 起床時間の中央値", fmtClock(t.stats.wakeMedian));
+  else add("🌤️ 朝の時間の中央値（投稿時間から）", fmtClock(t.stats.morningMedian));
+  add("🍽️ 平均朝食カテゴリー数", `${t.stats.avgCats.toFixed(1)}種類`);
+  add("📅 朝食記録日数", `${t.n}日`);
+  if (t.stats.topFood) add("🏆 最も多く登場した食べ物", t.stats.topFood);
+  st.appendChild(ul); c.appendChild(st);
+  if (sv && sv.code !== t.code) c.appendChild(el("p", "small", `アンケートでの予想は「${TYPES[sv.code].emoji} ${TYPES[sv.code].name}」でした。実際の朝は少しちがったようです。`));
+  if (t.stats.proxyDays) c.appendChild(el("p", "small", `起きた時間の記録がない${t.stats.proxyDays}日は、朝ごはんを投稿した時間で代わりに判定しています。`));
+  c.appendChild(el("p", "small", "性格の描写はエンターテインメントです。医学的な診断ではありません。"));
   const row = el("div", "btn-row");
-  const share = el("button", "btn sm"); share.type = "button"; share.append(svgUse("i-share"), "シェアする"); share.addEventListener("click", () => shareType(t));
+  const share = el("button", "btn sm"); share.type = "button"; share.append(svgUse("i-share"), "診断結果をシェア"); share.addEventListener("click", () => shareType(t.code, t.pct, false));
   const all = el("button", "btn sm ghost", "ほかのタイプ"); all.type = "button"; all.addEventListener("click", () => show("types"));
   row.append(share, all); c.appendChild(row);
   slot.appendChild(c);
 }
 function renderTypesList() {
   const grid = $("#types-grid"); grid.replaceChildren();
-  const mine = myType && myType.ready ? myType.code : "";
+  const mine = myType && myType.ready ? myType.code : (mySurvey && mySurvey.code) || "";
   Object.entries(TYPES).forEach(([code, t]) => {
     const d = el("div", "t" + (code === mine ? " me" : "")); d.style.background = typeGrad(code);
-    const parts = [code[0] === "E" ? "朝型" : "夜型", code[1] === "F" ? "しっかり" : "軽め", code[2] === "S" ? "きっちり" : "ゆらぎ"];
-    d.append(el("b", null, t.name), document.createTextNode(`${code}・${parts.join("・")}`));
-    if (code === mine) d.appendChild(el("div", null, "あなたのタイプ"));
+    const parts = [code[0] === "E" ? "早起き" : "ゆっくり", code[1] === "F" ? "充実" : "シンプル", code[2] === "S" ? "安定" : "自由"];
+    d.append(el("div", "t-emoji", t.emoji), el("b", null, t.name), el("div", "t-catch", t.catch), el("div", "t-code", `${code}・${parts.join("・")}`));
+    if (code === mine) d.appendChild(el("div", "t-me", "あなた"));
     grid.appendChild(d);
   });
 }
@@ -978,44 +1069,99 @@ function wrapLines(ctx, text, maxW) {
   for (const ch of text) { if (ctx.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; }
   if (line) out.push(line); return out;
 }
-async function shareType(t) {
-  const info = TYPES[t.code];
+async function shareType(code, pct, predicted) {
+  const info = TYPES[code];
   try { await document.fonts.ready; } catch {}
   const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const x = cv.getContext("2d");
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, info.grad[0]); g.addColorStop(1, info.grad[1]); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  const rg = x.createRadialGradient(W - 120, 140, 10, W - 120, 140, 420); rg.addColorStop(0, "rgba(255,255,255,.35)"); rg.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = rg; x.fillRect(0, 0, W, H);
-  x.fillStyle = "#fff"; x.textBaseline = "top";
-  const disp = '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif', body = '"Zen Kaku Gothic New", "Hiragino Sans", sans-serif';
-  x.globalAlpha = .9; x.font = `700 38px ${body}`; x.fillText("わたしのあさタイプ", 90, 110);
-  x.globalAlpha = .85; x.font = `800 44px ${disp}`; x.fillText(t.code.split("").join("  "), 90, 175);
-  x.globalAlpha = 1; x.font = `800 112px ${disp}`;
-  let y = 250; wrapLines(x, info.name, W - 180).forEach(l => { x.fillText(l, 90, y); y += 130; });
-  x.font = `500 40px ${body}`; x.globalAlpha = .95; y += 20;
-  wrapLines(x, info.desc, W - 180).forEach(l => { x.fillText(l, 90, y); y += 62; });
-  y += 50;
+  const rg = x.createRadialGradient(W - 140, 160, 10, W - 140, 160, 460); rg.addColorStop(0, "rgba(255,255,255,.35)"); rg.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = rg; x.fillRect(0, 0, W, H);
+  const disp = '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif', body = '"Zen Kaku Gothic New", "Hiragino Sans", sans-serif', emo = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  x.textBaseline = "top"; x.fillStyle = "#fff";
+  x.globalAlpha = .92; x.font = `700 36px ${body}`; x.fillText(predicted ? "わたしの予想あさタイプ" : "わたしのあさタイプ", 90, 96);
+  x.globalAlpha = 1; x.font = `150px ${emo}`; x.fillText(info.emoji, 80, 150);
+  x.font = `800 100px ${disp}`; let y = 330;
+  wrapLines(x, info.name, W - 180).forEach(l => { x.fillText(l, 90, y); y += 118; });
+  x.globalAlpha = .9; x.font = `800 40px ${disp}`; x.fillText(code.split("").join("  "), 90, y + 4); y += 74;
+  x.globalAlpha = 1; x.font = `700 46px ${body}`; wrapLines(x, info.catch, W - 180).forEach(l => { x.fillText(l, 90, y); y += 64; });
+  y += 36;
   AXES.forEach(ax => {
-    const v = t.axes[ax.key];
-    x.font = `700 34px ${body}`; x.globalAlpha = v < 0 ? 1 : .55; x.fillText(ax.neg, 90, y);
-    x.globalAlpha = v >= 0 ? 1 : .55; x.textAlign = "right"; x.fillText(ax.pos, W - 90, y); x.textAlign = "left";
-    x.globalAlpha = .3; x.fillRect(260, y + 16, W - 520, 12);
-    x.globalAlpha = 1; x.beginPath(); x.arc(260 + (W - 520) * (0.5 + v / 2), y + 22, 20, 0, Math.PI * 2); x.fill();
-    y += 80;
+    const v = pct[ax.key]; const on = v >= ax.th;
+    x.font = `700 32px ${body}`;
+    x.globalAlpha = on ? 1 : .65; x.fillText(`${ax.pos} ${v}%`, 90, y);
+    x.globalAlpha = on ? .65 : 1; x.textAlign = "right"; x.fillText(`${100 - v}% ${ax.neg}`, W - 90, y); x.textAlign = "left";
+    x.globalAlpha = .3; x.fillRect(90, y + 50, W - 180, 14);
+    x.globalAlpha = 1; x.fillRect(90, y + 50, (W - 180) * v / 100, 14);
+    y += 104;
   });
   x.globalAlpha = 1; x.font = `800 46px ${disp}`; x.fillText("あさログ", 90, H - 150);
-  x.globalAlpha = .85; x.font = `500 30px ${body}`; x.fillText("朝ごはんを撮って、あさタイプを診断しよう", 90, H - 90);
+  x.globalAlpha = .88; x.font = `500 30px ${body}`; x.fillText("朝ごはんの記録から、あなたの朝の性格がわかる", 90, H - 90);
   const blob = await new Promise(r => cv.toBlob(r, "image/png"));
-  const file = new File([blob], `asalog-type-${t.code}.png`, { type: "image/png" });
-  const text = `わたしのあさタイプは「${info.name}」でした！ #あさログ`;
+  const file = new File([blob], `asalog-type-${code}.png`, { type: "image/png" });
+  const text = `わたしのあさタイプは「${info.emoji} ${info.name}」（${code}）でした！ ${info.catch} #あさログ`;
   const url = location.origin + location.pathname;
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, url }); return; }
     if (navigator.share) { await navigator.share({ text, url }); return; }
   } catch (e) { if (e && e.name === "AbortError") return; }
-  const a = el("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  const a2 = el("a"); a2.href = URL.createObjectURL(blob); a2.download = file.name; document.body.appendChild(a2); a2.click(); a2.remove();
   toast("画像を保存しました");
 }
 
+// ---------- 1分の朝アンケート ----------
+$("#survey-skip").addEventListener("click", () => { if (!surveyFromMenu) store.set("asalog.survey.later", 1); show(surveyFromMenu ? "me" : "home"); if (!surveyFromMenu) renderHome(); });
+$("#survey-back").addEventListener("click", () => { if (surveyStep > 0) { surveyStep--; renderSurveyStep(); } });
+$("#acct-survey").addEventListener("click", () => openSurvey(true));
+let mySurvey = null, surveyAvailable = true, surveyAns = {}, surveyStep = 0, surveyFromMenu = false;
+async function loadSurvey() {
+  const { data, error } = await sb.from("surveys").select("*").eq("user_id", uid).maybeSingle();
+  if (error) { surveyAvailable = false; mySurvey = null; return; }
+  surveyAvailable = true;
+  mySurvey = data ? { ...data, pct: (data.answers && data.answers._pct) || null } : null;
+  if (mySurvey && !mySurvey.pct) { const r = surveyType(mySurvey.answers || {}); if (r) mySurvey.pct = r.pct; }
+}
+function needsSurvey() { return surveyAvailable && !mySurvey && !store.get("asalog.survey.later"); }
+function openSurvey(fromMenu) {
+  surveyFromMenu = !!fromMenu; surveyAns = mySurvey ? { ...(mySurvey.answers || {}) } : {}; delete surveyAns._pct; surveyStep = 0;
+  showOnly("survey"); renderSurveyStep();
+}
+function renderSurveyStep() {
+  const box = $("#survey-body"); box.replaceChildren();
+  const prog = $("#survey-progress i"); prog.style.width = (surveyStep / SURVEY.length * 100) + "%";
+  setText("#survey-count", surveyStep < SURVEY.length ? `${surveyStep + 1} / ${SURVEY.length}` : "");
+  $("#survey-back").style.visibility = surveyStep === 0 || surveyStep >= SURVEY.length ? "hidden" : "visible";
+  $("#survey-skip").style.visibility = surveyStep >= SURVEY.length ? "hidden" : "visible";
+  if (surveyStep >= SURVEY.length) { renderSurveyResult(); return; }
+  const q = SURVEY[surveyStep];
+  box.appendChild(el("h2", "survey-q", q.q));
+  const list = el("div", "survey-opts");
+  q.opts.forEach(([label], i) => {
+    const b = el("button", "survey-opt", label); b.type = "button"; b.setAttribute("aria-pressed", String(surveyAns[q.id] === i));
+    b.addEventListener("click", () => { surveyAns[q.id] = i; vibrate(8); b.setAttribute("aria-pressed", "true"); setTimeout(() => { surveyStep++; renderSurveyStep(); }, 160); });
+    list.appendChild(b);
+  });
+  box.appendChild(list);
+}
+async function renderSurveyResult() {
+  const box = $("#survey-body");
+  const r = surveyType(surveyAns);
+  if (!r) { surveyStep = 0; renderSurveyStep(); return; }
+  const makerOpt = SURVEY.find(q => q.id === "maker").opts[surveyAns.maker];
+  if (makerOpt) store.set("asalog.last", { ...(store.get("asalog.last") || {}), maker: makerOpt[1] });
+  const { error } = await sb.from("surveys").upsert({ user_id: uid, answers: { ...surveyAns, _pct: r.pct }, code: r.code }, { onConflict: "user_id" });
+  if (!error) mySurvey = { answers: surveyAns, code: r.code, pct: r.pct };
+  const c = el("div", "type-card");
+  typeHeader(c, r.code, "アンケートからの予想タイプ");
+  const axes = el("div", "axes2"); AXES.forEach(ax => axes.appendChild(axisRow(ax, r.pct[ax.key]))); c.appendChild(axes);
+  c.appendChild(typeTraits(TYPES[r.code]));
+  c.appendChild(el("p", "small", "これはアンケートからの予想です。7日分記録すると、毎日の記録からの診断に切り替わります。予想とのちがいも楽しんでください。"));
+  box.replaceChildren(c);
+  const go = el("button", "btn yolk block", surveyFromMenu ? "閉じる" : "あさログをはじめる"); go.type = "button";
+  go.addEventListener("click", () => { updateMyType(); show(surveyFromMenu ? "me" : "home"); if (!surveyFromMenu) { renderHome(); maybeShowA2HS(); } });
+  box.appendChild(go);
+  $("#survey-progress i").style.width = "100%";
+  if (error) toast("回答を保存できませんでした");
+}
 function renderMe() {
   if (!me) return;
   const av = $("#me-av"); av.textContent = me.nickname.slice(0, 1); av.style.background = colorOf(uid);
@@ -1329,6 +1475,7 @@ $("#a-json").addEventListener("click", async () => {
     exportedAt: new Date().toISOString(), app: "asalog-web", config: { approval: config.approval, group_name: config.group_name },
     members: adminProfiles.map(p => ({ id: p.id, nickname: p.nickname, bio: p.bio, status: p.status, role: p.role, type: p.type_code || "", created_at: p.created_at })),
     posts: (all || []).map(p => ({ ...p, nickname: nick[p.author] || "" })),
+    surveys: await sb.from("surveys").select("*").then(r => (r.data || []).map(x => ({ ...x, nickname: nick[x.user_id] || "" }))).catch(() => []),
   }, null, 2), "application/json");
 });
 $("#a-csv").addEventListener("click", async () => {

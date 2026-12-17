@@ -564,3 +564,53 @@ body{background:
 .empty{border-color:color-mix(in srgb,var(--line) 80%,transparent)}
 .topbar{background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 94%,transparent) 55%,color-mix(in srgb,var(--bg) 0%,transparent));backdrop-filter:none;-webkit-backdrop-filter:none;margin:0 -16px;padding-left:16px;padding-right:16px}
 .fav-chip.add{flex-direction:row;align-items:center;max-width:none;white-space:nowrap;padding:10px 14px}
+
+/* ---------- type card v2 ---------- */
+.type-card .type-emoji{font-size:64px;line-height:1;filter:drop-shadow(0 6px 14px rgba(0,0,0,.18))}
+.type-card h2{font-size:26px}
+.type-card h2 span{font-size:30px}
+.type-card .catch{font-family:var(--font-display);font-weight:800;font-size:17px;opacity:1}
+.type-card .small{font-size:11.5px;opacity:.9}
+.type-sec{background:rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.type-sec > b{font-size:12.5px;opacity:.95;letter-spacing:.04em}
+.axes2{display:flex;flex-direction:column;gap:12px}
+.axis2-title{font-size:11.5px;font-weight:700;opacity:.9;margin-bottom:3px}
+.axis2-line{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.axis2-side{opacity:.6;white-space:nowrap}
+.axis2-side.on{opacity:1}
+.axis2-bar{height:10px;border-radius:5px;background:rgba(255,255,255,.28);overflow:hidden}
+.axis2-bar i{display:block;height:100%;background:#fff;border-radius:5px}
+.traits{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0;font-size:13.5px;background:rgba(255,255,255,.14);border-radius:16px;padding:12px 14px}
+.traits dt{font-weight:700;opacity:.85;white-space:nowrap}
+.traits dd{margin:0;font-weight:700}
+.type-stats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.type-stats li{display:flex;justify-content:space-between;gap:10px}
+.type-stats b{font-family:var(--font-display);font-size:15px}
+.types-grid .t{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:18px}
+.types-grid .t-emoji{font-size:30px;line-height:1.1}
+.types-grid .t b{font-size:15px}
+.types-grid .t-catch{font-size:11.5px;opacity:.95;line-height:1.4}
+.types-grid .t-code{font-size:10.5px;opacity:.85;margin-top:2px}
+.types-grid .t-me{font-size:11px;font-weight:800;background:rgba(255,255,255,.25);border-radius:999px;padding:1px 8px;align-self:flex-start}
+
+/* ---------- survey ---------- */
+.survey-top{display:grid;grid-template-columns:80px minmax(0,1fr) 80px;align-items:center}
+.survey-top #survey-skip{justify-self:end}
+.survey-count{text-align:center;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.survey-progress{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.survey-progress i{display:block;height:100%;width:0;background:var(--brand);border-radius:4px;transition:width .25s}
+.survey-intro{display:flex;flex-direction:column;gap:2px;padding:4px 2px}
+.survey-intro b{font-family:var(--font-display);font-size:15px;background:var(--brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+.survey-intro span{font-size:12.5px;color:var(--muted)}
+#survey-body{display:flex;flex-direction:column;gap:16px}
+.survey-q{font-family:var(--font-display);font-size:24px;line-height:1.4;margin:10px 2px 4px;text-wrap:pretty;word-break:auto-phrase}
+.survey-opts{display:flex;flex-direction:column;gap:10px}
+.survey-opt{min-height:60px;border:1.5px solid transparent;background:var(--surface);border-radius:18px;padding:12px 18px;font-size:16px;font-weight:800;text-align:left;box-shadow:var(--shadow);transition:transform .12s}
+.survey-opt:active{transform:scale(.98)}
+.survey-opt[aria-pressed="true"]{border-color:var(--yolk);background:var(--brand-soft)}
+
+/* ---------- record sheet: who is posting ---------- */
+.rec-me{display:flex;align-items:center;gap:10px}
+.rec-me .avatar{width:40px;height:40px;border:0}
+.rec-me b{display:block;font-size:15px;line-height:1.2}
+.rec-me span{display:block;font-size:12.5px;color:var(--muted);font-weight:700}
