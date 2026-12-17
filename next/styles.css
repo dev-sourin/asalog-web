@@ -196,7 +196,7 @@ textarea{resize:vertical;min-height:72px}
 .sheet-body{overflow-y:auto;padding:6px 16px 16px;display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch}
 .sheet-foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;gap:6px}
 .shot{position:relative;border-radius:18px;overflow:hidden;background:var(--surface);border:2px dashed var(--line);aspect-ratio:4/3;display:grid;place-items:center}
-.shot.has{border:0;aspect-ratio:4/5}
+.shot.has{border:0;aspect-ratio:1/1}
 .shot img{width:100%;height:100%;object-fit:cover;display:block}
 .shot .pick{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--muted);text-align:center;padding:16px}
 .shot .pick .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -416,3 +416,22 @@ details.row .inner{padding:0 0 12px;display:flex;flex-direction:column;gap:10px}
 details.more summary span b{display:block;font-size:15px}
 details.more summary span small{display:block;font-size:12px;color:var(--muted);font-weight:500}
 details.more summary span small.filled{color:var(--ink);font-weight:700}
+
+/* ---------- いつもの朝ごはん ---------- */
+.fav-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+.fav-row::-webkit-scrollbar{display:none}
+.fav-row:empty{display:none}
+.fav-chip{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1.5px solid var(--line);background:var(--yolk-soft);border-radius:14px;padding:8px 12px;text-align:left;max-width:180px}
+.fav-chip b{font-size:13.5px}
+.fav-chip span{font-size:11.5px;color:var(--muted);max-width:156px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fav-chip[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.fav-chip.add{background:var(--surface);border-style:dashed;justify-content:center;color:var(--muted);font-weight:700;font-size:13px}
+.fav-list{display:flex;flex-direction:column}
+.fav-item{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;border-top:1px solid var(--line);background:none;padding:12px 0;text-align:left;width:100%}
+.fav-item:first-child{border-top:0}
+.fav-item b{display:block;font-size:15px}
+.fav-item span{display:block;font-size:12.5px;color:var(--muted)}
+.fav-item .chev{color:var(--muted);font-size:20px}
+.icon-btn.danger{color:var(--danger)}
+/* items inside the scrolling sheet must keep their size (the photo area was being squeezed to a thin line) */
+.sheet-body > *{flex-shrink:0}

@@ -142,6 +142,7 @@ let feedLimit = 60, feedHasMore = false;
 let photoBlob = null, photoPreview = null, photoRemoved = false, editing = null;
 let joinColor = COLORS[0], joinMode = "join";
 let myType = null;
+let favorites = [], favAvailable = true;
 const isAdmin = () => !!(me && me.role === "admin" && me.status === "active");
 const todayKey = () => ymd(new Date());
 
@@ -349,6 +350,7 @@ async function loadFeed() {
     (lk || []).forEach(l => { (likes[l.post_id] ||= new Set()).add(l.user_id); });
   }
   await signPhotos([...posts, ...myPosts]);
+  await loadFavorites();
   updateMyType();
   renderHome();
 }
@@ -697,6 +699,7 @@ $("#story-frame").addEventListener("touchend", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (storyState) { if (e.key === "Escape") closeStory(); if (e.key === "ArrowRight") showStory(storyState.i + 1); if (e.key === "ArrowLeft") showStory(storyState.i - 1); }
+  else if (!$("#fav-sheet").hidden && e.key === "Escape") closeFavEditor();
   else if (!$("#sheet").hidden && e.key === "Escape") closeSheet();
   else if (currentView === "home" && $("#sheet").hidden) { if (e.key === "ArrowRight") goDay(1); if (e.key === "ArrowLeft") goDay(-1); }
 });
@@ -821,7 +824,8 @@ function loadOwnForDate() {
     setPreview(null);
     setText("#sheet-title", isToday ? "今朝の記録" : "朝の記録"); setText("#submit", "投稿する");
   }
-  syncDateLabel(); showPage(false); syncForm(); setStatus("");
+  document.querySelectorAll("#fav-row .fav-chip").forEach(c => c.setAttribute("aria-pressed", "false"));
+  syncDateLabel(); showPage(false); syncForm(); syncFavSave(); setStatus("");
 }
 $("#date").addEventListener("change", () => { $("#date").hidden = true; loadOwnForDate(); });
 
@@ -980,6 +984,7 @@ function renderMe() {
   if (isAdmin()) nm.appendChild(el("span", "badge owner", "管理者"));
   setText("#me-sub", `${new Date(me.created_at).toLocaleDateString("ja-JP")} から参加${me.bio ? "・" + me.bio : ""}`);
   renderTypeCard();
+  renderFavList();
   const mine = myPosts;
   const byDate = new Map(mine.map(p => [p.date, p]));
   $("#s-streak").replaceChildren(String(streakOf(mine)), el("small", null, "日"));
@@ -1024,6 +1029,110 @@ function renderMe() {
     album.appendChild(b);
   });
 }
+
+
+// ---------- いつもの朝ごはん ----------
+async function loadFavorites() {
+  const { data, error } = await sb.from("favorites").select("*").eq("user_id", uid).order("sort").order("created_at");
+  favAvailable = !error; favorites = error ? [] : (data || []);
+  renderFavRow(); if (currentView === "me") renderFavList();
+}
+const favText = (f) => [...(f.foods || []), ...(f.other ? [f.other] : [])].join("、") || "（中身なし）";
+function renderFavRow() {
+  const row = $("#fav-row"); row.replaceChildren();
+  if (!favAvailable) return;
+  favorites.forEach(f => {
+    const b = el("button", "fav-chip"); b.type = "button"; b.dataset.id = f.id; b.setAttribute("aria-pressed", "false");
+    b.append(el("b", null, f.name), el("span", null, favText(f)));
+    b.addEventListener("click", () => applyFavorite(f, b));
+    row.appendChild(b);
+  });
+  if (!favorites.length) {
+    const b = el("button", "fav-chip add", "＋ いつもの朝ごはんを登録"); b.type = "button";
+    b.addEventListener("click", () => openFavEditor(null, currentSelection()));
+    row.appendChild(b);
+  }
+}
+function applyFavorite(f, btn) {
+  const foods = (f.foods || []).filter(x => FOOD_NAMES.includes(x));
+  G.food.set(f.other ? [...foods, "その他"] : foods);
+  $("#menu-other").value = f.other || ""; $("#menu-other").hidden = !f.other;
+  if (f.maker) G.maker.set(f.maker);
+  document.querySelectorAll("#fav-row .fav-chip").forEach(c => c.setAttribute("aria-pressed", String(c === btn)));
+  vibrate(10); syncFavSave(); updateDetailSummary();
+}
+function currentSelection() {
+  const sel = G.food.get();
+  return { foods: sel.filter(x => x !== "その他"), other: sel.includes("その他") ? $("#menu-other").value.trim() : "", maker: G.maker.get() };
+}
+function syncFavSave() {
+  const c = currentSelection();
+  const has = c.foods.length || c.other;
+  const same = favorites.some(f => (f.foods || []).join() === c.foods.join() && (f.other || "") === c.other);
+  $("#fav-save-current").hidden = !favAvailable || !has || same || favorites.length >= 12;
+}
+$("#g-food").addEventListener("click", () => setTimeout(() => { document.querySelectorAll("#fav-row .fav-chip").forEach(c => c.setAttribute("aria-pressed", "false")); syncFavSave(); }, 0));
+$("#menu-other").addEventListener("input", syncFavSave);
+$("#fav-save-current").addEventListener("click", () => openFavEditor(null, currentSelection()));
+
+function renderFavList() {
+  const list = $("#fav-list"); list.replaceChildren();
+  $("#fav-card").hidden = !favAvailable;
+  if (!favorites.length) list.appendChild(el("p", "hint", "まだ登録がありません。「＋ 追加」から登録できます。"));
+  favorites.forEach(f => {
+    const b = el("button", "fav-item"); b.type = "button";
+    const t = el("div"); t.append(el("b", null, f.name), el("span", null, favText(f) + (f.maker && MAKER_CHOICES.find(m => m[0] === f.maker) ? "・" + MAKER_CHOICES.find(m => m[0] === f.maker)[1] : "")));
+    b.append(t, el("span", "chev", "›")); b.addEventListener("click", () => openFavEditor(f));
+    list.appendChild(b);
+  });
+  $("#fav-add").disabled = favorites.length >= 12;
+}
+const FG = {
+  food: choiceGroup($("#fav-food"), FOODS.map(([n, e]) => [n, n, e]), true, () => { $("#fav-other").hidden = !FG.food.get().includes("その他"); }),
+  maker: choiceGroup($("#fav-maker"), MAKER_CHOICES, false),
+};
+let favEditing = null, favReturnToSheet = false;
+function openFavEditor(f, preset) {
+  favEditing = f || null;
+  const src = f || preset || {};
+  const foods = (src.foods || []).filter(x => FOOD_NAMES.includes(x));
+  FG.food.set(src.other ? [...foods, "その他"] : foods);
+  $("#fav-other").value = src.other || ""; $("#fav-other").hidden = !src.other;
+  FG.maker.set(src.maker || "");
+  $("#fav-name").value = f ? f.name : (foods.length ? foods.slice(0, 2).join("と") : "");
+  setText("#fav-title", f ? "いつものを編集" : "いつものを登録"); setText("#fav-submit", f ? "保存する" : "登録する");
+  $("#fav-del").hidden = !f; $("#fav-del").dataset.armed = ""; $("#fav-del").textContent = "削除"; $("#fav-del").disabled = false;
+  setText("#fav-status", "");
+  favReturnToSheet = !$("#sheet").hidden;
+  $("#fav-sheet").hidden = false; document.body.style.overflow = "hidden";
+}
+function closeFavEditor() { $("#fav-sheet").hidden = true; if ($("#sheet").hidden) document.body.style.overflow = ""; }
+$("#fav-close").addEventListener("click", closeFavEditor);
+$("#fav-sheet").addEventListener("click", (e) => { if (e.target.id === "fav-sheet") closeFavEditor(); });
+$("#fav-add").addEventListener("click", () => openFavEditor(null));
+$("#fav-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const st = $("#fav-status"); st.classList.remove("err");
+  const name = $("#fav-name").value.trim();
+  const sel = FG.food.get(); const foods = sel.filter(x => x !== "その他"); const other = sel.includes("その他") ? $("#fav-other").value.trim() : "";
+  if (!name) { st.textContent = "名前を入れてください。"; st.classList.add("err"); return; }
+  if (!foods.length && !other) { st.textContent = "食べるものを1つ以上選んでください。"; st.classList.add("err"); return; }
+  const row = { name, foods, other, maker: FG.maker.get() };
+  const btn = $("#fav-submit"); btn.disabled = true;
+  const { error } = favEditing ? await sb.from("favorites").update(row).eq("id", favEditing.id) : await sb.from("favorites").insert({ ...row, sort: favorites.length });
+  btn.disabled = false;
+  if (error) { st.textContent = /12件/.test(error.message || "") ? "いつもの朝ごはんは12件まで登録できます。" : "保存できませんでした：" + errText(error); st.classList.add("err"); return; }
+  await loadFavorites(); closeFavEditor(); syncFavSave();
+  toast(favEditing ? "保存しました" : "「いつもの」に登録しました");
+});
+$("#fav-del").addEventListener("click", () => {
+  if (!favEditing) return;
+  armed($("#fav-del"), async () => {
+    const { error } = await sb.from("favorites").delete().eq("id", favEditing.id);
+    if (error) throw error;
+    await loadFavorites(); closeFavEditor(); toast("削除しました");
+  }, "削除する？");
+});
 
 // ---------- export / import / account ----------
 const CSV_COLS = ["date", "nickname", "visibility", "bed", "wake", "breakfast_time", "sleep_minutes", "skipped", "menu", "made_by", "tags", "balance", "wake_feeling", "place", "with", "eating_time", "satisfaction", "mood", "note", "has_photo", "photo_hidden"];
