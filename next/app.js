@@ -266,7 +266,9 @@ async function enter() {
     await loadFeed();
     const wantNotice = new URLSearchParams(location.search).get("notice");
     await Promise.all([loadNotices().catch(() => {}), loadProjects().catch(() => {})]);
+    const wantRecord = new URLSearchParams(location.search).get("record");
     if (wantNotice) { history.replaceState(null, "", location.pathname); show("notices"); }
+    else if (wantRecord) { history.replaceState(null, "", location.pathname); if (!myPosts.some(p => p.date === ymd(new Date()))) openSheet(); }
     else if (needsSurvey()) openSurvey(false); else maybeShowA2HS();
   } catch (e) {
     setGate("読み込めませんでした", "通信状況を確認して、ページを開き直してください。（" + errText(e) + "）");
@@ -1304,7 +1306,31 @@ function renderCalendar() {
 }
 $("#cal-prev").addEventListener("click", () => { const [y, m] = calMonth; calMonth = m === 0 ? [y - 1, 11] : [y, m - 1]; renderCalendar(); });
 $("#cal-next").addEventListener("click", () => { const [y, m] = calMonth; calMonth = m === 11 ? [y + 1, 0] : [y, m + 1]; renderCalendar(); });
+let reminder = null; // { enabled, remind_at } or null (= default)
+async function loadReminder() {
+  const { data, error } = await sb.from("reminder_settings").select("enabled,remind_at").eq("user_id", uid).maybeSingle();
+  if (error) { $("#rem-row").hidden = true; return; }
+  $("#rem-row").hidden = false;
+  reminder = data || null;
+  const on = reminder ? reminder.enabled : true, at = reminder ? reminder.remind_at : "08:00";
+  $("#rem-on").checked = on; $("#rem-time").value = at; $("#rem-time").disabled = !on;
+  const sub = pushSupported() ? await currentSub() : null;
+  $("#rem-nopush").hidden = !!sub;
+  setText("#rem-sum", !sub ? "スマホ通知がオフ" : on ? `毎朝 ${at.replace(/^0/, "")}` : "オフ");
+}
+$("#rem-on").addEventListener("change", () => { $("#rem-time").disabled = !$("#rem-on").checked; });
+$("#rem-push").addEventListener("click", () => show("notices"));
+$("#rem-save").addEventListener("click", async () => {
+  const st = $("#rem-status"); st.classList.remove("err");
+  let t = $("#rem-time").value || "08:00";
+  if (!/^\d{2}:\d{2}$/.test(t)) { st.textContent = "時刻を選んでください。"; st.classList.add("err"); return; }
+  const { error } = await sb.from("reminder_settings").upsert({ user_id: uid, enabled: $("#rem-on").checked, remind_at: t }, { onConflict: "user_id" });
+  if (error) { st.textContent = "保存できませんでした：" + errText(error); st.classList.add("err"); return; }
+  st.textContent = ""; toast($("#rem-on").checked ? `毎朝 ${t.replace(/^0/, "")} に通知します` : "毎朝の通知をオフにしました");
+  loadReminder();
+});
 async function renderSettingsSummary() {
+  loadReminder();
   setText("#set-name", me.nickname);
   const aff = AFF_LABEL[myPrivate.affiliation];
   setText("#set-meta", ["名前・色・ひとこと", aff ? `立場：${aff}${myPrivate.university ? "（" + myPrivate.university + "）" : ""}` : "立場：未回答"].join("　"));
@@ -1750,7 +1776,7 @@ $("#push-on").addEventListener("click", async () => {
     const j = sub.toJSON();
     const { error } = await sb.from("push_subscriptions").upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: "endpoint" });
     if (error) throw error;
-    toast("通知を受け取る設定にしました");
+    toast("通知を受け取る設定にしました（毎朝の通知は「わたし」→「設定」で時刻を変えられます）");
   } catch (e) { setText("#push-status", "設定できませんでした：" + errText(e)); }
   finally { b.disabled = false; renderPushCard(); }
 });

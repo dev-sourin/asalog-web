@@ -693,3 +693,11 @@ select{font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1
 .pr-main{display:flex;flex-direction:column;gap:2px;min-width:0}
 .pr-main small{font-weight:500;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #acct-del-confirm{margin:6px 0}
+#rem-row>summary{display:flex;justify-content:flex-start;align-items:center;gap:8px}
+#rem-row .sum-r{margin-left:auto}
+.sum-r{font-size:12.5px;color:var(--muted);font-weight:700}
+.rem{display:flex;flex-direction:column;gap:10px}
+.rem-time{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
+.rem-time input{width:120px}
+.hint.warn{color:#A35B00}
+.link-btn{border:0;background:none;padding:0;font:inherit;font-weight:800;color:#FF6A2B;text-decoration:underline}
