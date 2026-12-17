@@ -73,27 +73,31 @@ const AXES = [
 ];
 const TYPE_MIN = 5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// morning time = wake-up time if recorded, else breakfast time, else the time the post was made (if in the morning)
+function morningMin(p) {
+  const w = toMin(p.wake); if (w != null) return w;
+  const b = toMin(p.bft); if (b != null) return b;
+  if (p.created_at && p.date) { const d = new Date(p.created_at); if (ymd(d) === p.date) { const m = d.getHours() * 60 + d.getMinutes(); if (m >= 4 * 60 && m < 12 * 60) return m; } }
+  return null;
+}
 function computeType(list) {
   const since = new Date(); since.setDate(since.getDate() - 29); const key = ymd(since);
   const recent = list.filter(p => p.date >= key);
-  const timed = recent.filter(p => toMin(p.bed) != null && toMin(p.wake) != null);
+  const timed = recent.filter(p => morningMin(p) != null);
   if (recent.length < TYPE_MIN || timed.length < TYPE_MIN) return { ready: false, have: Math.min(recent.length, timed.length), need: TYPE_MIN };
-  // 1) chronotype: mid-sleep, measured from 18:00 to avoid midnight wrap; threshold 04:00
-  const shift = (m) => (m - 18 * 60 + 1440) % 1440;
-  const mids = timed.map(p => { const b = toMin(p.bed), d = sleepMinutes(p.bed, p.wake); return shift(b + d / 2); });
-  const midAvg = mids.reduce((a, b) => a + b, 0) / mids.length;
-  const e = clamp((shift(4 * 60) - midAvg) / 120, -1, 1);
+  // 1) chronotype: average morning time vs 07:30 (±1.5h spans the scale)
+  const ms = timed.map(morningMin);
+  const avg = ms.reduce((a, b) => a + b, 0) / ms.length;
+  const e = clamp((7.5 * 60 - avg) / 90, -1, 1);
   // 2) fullness: share of mornings with 3+ food groups
-  const full = recent.filter(p => !p.skipped && ((p.balance || []).length >= 3 || ((p.balance || []).length === 0 && (p.tags || []).length >= 3))).length;
+  const full = recent.filter(p => !p.skipped && (p.balance || []).length >= 3).length;
   const ratio = full / recent.length;
   const f = clamp((ratio - 0.5) * 2, -1, 1);
-  // 3) regularity: spread of wake-up times
-  const wakes = timed.map(p => shift(toMin(p.wake)));
-  const wAvg = wakes.reduce((a, b) => a + b, 0) / wakes.length;
-  const sd = Math.sqrt(wakes.reduce((a, b) => a + (b - wAvg) ** 2, 0) / wakes.length);
-  const s = clamp((45 - sd) / 45, -1, 1);
-  const code = (e >= 0 ? "E" : "N") + (f >= 0 ? "F" : "L") + (s >= 0 ? "S" : "W");
-  return { ready: true, code, n: recent.length, axes: { E: e, F: f, S: s }, midAvg: midAvg + 18 * 60, ratio, sd };
+  // 3) regularity: spread of morning times
+  const sd = Math.sqrt(ms.reduce((a, b) => a + (b - avg) ** 2, 0) / ms.length);
+  const sv = clamp((45 - sd) / 45, -1, 1);
+  const code = (e >= 0 ? "E" : "N") + (f >= 0 ? "F" : "L") + (sv >= 0 ? "S" : "W");
+  return { ready: true, code, n: recent.length, axes: { E: e, F: f, S: sv }, avg, ratio, sd };
 }
 const typeGrad = (code) => { const t = TYPES[code]; return t ? `linear-gradient(140deg, ${t.grad[0]}, ${t.grad[1]})` : "var(--ink)"; };
 
@@ -114,10 +118,20 @@ function choiceGroup(box, options, multi, onChange) {
 }
 const G = {
   maker: choiceGroup($("#g-maker"), MAKER_CHOICES, false, () => updateDetailSummary()),
-  balance: choiceGroup($("#g-balance"), BAL_CHOICES, true, () => updateDetailSummary()),
+  food: choiceGroup($("#g-food"), [], true),
   feel: choiceGroup($("#g-feel"), FEEL_CHOICES, false, () => updateDetailSummary()),
 };
 BAL_CHOICES.forEach(([k, l]) => { BAL_LABEL[k] = l; });
+// "what did you eat": everyday breakfast items; each one also tells which food group it counts for
+const FOODS = [
+  ["ごはん", "🍚", "staple"], ["パン", "🍞", "staple"], ["おにぎり", "🍙", "staple"], ["シリアル", "🥣", "staple"],
+  ["卵", "🍳", "main"], ["納豆", "🫘", "main"], ["魚", "🐟", "main"], ["ハム", "🥓", "main"],
+  ["サラダ", "🥗", "side"], ["みそ汁", "🍲", "soup"], ["ヨーグルト", "🍨", "dairy"], ["フルーツ", "🍎", "fruit"],
+  ["牛乳", "🥛", "dairy"], ["コーヒー", "☕", ""], ["麺", "🍜", "staple"], ["その他", "✏️", ""],
+];
+const FOOD_NAMES = FOODS.map(f => f[0]).filter(n => n !== "その他");
+G.food = choiceGroup($("#g-food"), FOODS.map(([n, e]) => [n, n, e]), true, () => { $("#menu-other").hidden = !G.food.get().includes("その他"); if (!$("#menu-other").hidden) $("#menu-other").focus(); });
+const balanceOf = (items) => [...new Set(items.map(n => (FOODS.find(f => f[0] === n) || [])[2]).filter(Boolean))];
 MAKER_LABEL.family = "家族・同居人がつくった";
 
 // ---------- state ----------
@@ -702,18 +716,28 @@ $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") clos
 
 let skipped = false;
 function updateCalc() {
-  const m = sleepMinutes($("#bed").value, $("#wake").value);
-  $("#calc").replaceChildren("睡眠 ", el("b", null, fmtDur(m)));
+  const b = $("#bed").value, w = $("#wake").value, m = sleepMinutes(b, w);
+  $("#calc").replaceChildren(...(m == null ? [] : ["睡眠 ", el("b", null, fmtDur(m))]));
+  const sm = $("#sleep-summary");
+  sm.textContent = (b || w) ? `寝た ${b || "–"} → 起きた ${w || "–"}` : "寝た時間・起きた時間（任意）"; sm.classList.toggle("filled", !!(b || w));
 }
+$("#sleep-box").addEventListener("toggle", () => {
+  if (!$("#sleep-box").open) return;
+  const l = store.get("asalog.last") || {};
+  if (!$("#bed").value) $("#bed").value = l.bed || "23:30";
+  if (!$("#wake").value) { const n = nowRounded(); $("#wake").value = l.wake || (n >= 4 * 60 && n < 11 * 60 ? fromMin(n - 20) : "06:45"); }
+  updateCalc();
+});
+$("#sleep-clear").addEventListener("click", () => { $("#bed").value = ""; $("#wake").value = ""; $("#sleep-box").open = false; updateCalc(); });
 ["#bed", "#wake"].forEach(s => $(s).addEventListener("input", updateCalc));
 const hasPhotoNow = () => !!(photoBlob || (editing && editing.photo_path && !photoRemoved));
 function syncForm() {
   const priv = $("#vis-private").checked;
-  $("#shot").hidden = skipped; $("#menu-field").hidden = skipped; $("#bft-field").hidden = skipped;
+  $("#shot").hidden = skipped; $("#menu-field").hidden = skipped;
   $("#skipped-note").hidden = !skipped; $("#skip-btn").hidden = skipped;
   $("#photo-vis-row").hidden = skipped || priv || !hasPhotoNow();
   $("#private-hint").hidden = !priv;
-  $("#q-balance").hidden = skipped; $("#g-maker").closest(".qcard").hidden = skipped;
+  $("#g-maker").closest(".qcard").hidden = skipped;
   updateCalc(); updateDetailSummary();
 }
 document.querySelectorAll('input[name="vis"]').forEach(r => r.addEventListener("change", syncForm));
@@ -722,7 +746,6 @@ $("#unskip").addEventListener("click", () => { skipped = false; syncForm(); });
 function updateDetailSummary() {
   const parts = [];
   if (!skipped && G.maker.get()) parts.push(MAKER_CHOICES.find(c => c[0] === G.maker.get())[1]);
-  if (!skipped && G.balance.get().length) parts.push(G.balance.get().map(k => BAL_LABEL[k]).join("・"));
   if (G.feel.get()) parts.push(FEEL_LABEL[G.feel.get()]);
   if ($("#note").value.trim()) parts.push("ひとことあり");
   const s = $("#detail-summary"); s.textContent = parts.length ? parts.join(" / ") : "作った人・中身・目覚め（任意）"; s.classList.toggle("filled", !!parts.length);
@@ -777,20 +800,24 @@ function loadOwnForDate() {
     (p.visibility === "private" ? $("#vis-private") : $("#vis-public")).checked = true;
     (p.photo_hidden ? $("#pvis-private") : $("#pvis-public")).checked = true;
     skipped = !!p.skipped;
-    $("#menu").value = p.menu || ""; $("#bed").value = p.bed || ""; $("#wake").value = p.wake || ""; $("#bft").value = p.bft || ""; $("#note").value = p.note || "";
-    G.maker.set(p.maker === "partner" || p.maker === "mate" ? "family" : p.maker); G.balance.set(p.balance); G.feel.set(p.feel === "5" ? "4" : p.feel === "1" ? "2" : p.feel);
+    $("#bed").value = p.bed || ""; $("#wake").value = p.wake || ""; $("#bft").value = p.bft || ""; $("#note").value = p.note || "";
+    const picked = (p.tags || []).filter(t => FOOD_NAMES.includes(t));
+    const rest = (p.menu || "").split(/[、,，]\s*/).map(x => x.trim()).filter(x => x && !picked.includes(x)).join("、");
+    G.food.set(rest ? [...picked, "その他"] : picked); $("#menu-other").value = rest; $("#menu-other").hidden = !rest;
+    $("#sleep-box").open = !!(p.bed || p.wake);
+    G.maker.set(p.maker === "partner" || p.maker === "mate" ? "family" : p.maker); G.feel.set(p.feel === "5" ? "4" : p.feel === "1" ? "2" : p.feel);
     setPreview(photoSrc(p));
     setText("#sheet-title", "記録を編集"); setText("#submit", "更新する");
   } else {
     $("#vis-public").checked = true; $("#pvis-public").checked = true;
     skipped = false;
-    $("#menu").value = ""; $("#note").value = "";
-    G.balance.set([]); G.feel.set(""); G.maker.set(l.maker && MAKER_CHOICES.some(c => c[0] === l.maker) ? l.maker : "");
+    $("#note").value = ""; G.food.set([]); $("#menu-other").value = ""; $("#menu-other").hidden = true;
+    G.feel.set(""); G.maker.set(l.maker && MAKER_CHOICES.some(c => c[0] === l.maker) ? l.maker : "");
     const isToday = date === todayKey(); const n = nowRounded();
     const inMorning = isToday && n >= 4 * 60 && n < 12 * 60;
-    $("#bed").value = l.bed || "23:30";
-    $("#wake").value = l.wake || "06:45";
-    $("#bft").value = inMorning ? fromMin(n) : (l.bft || "07:15");
+    // sleep is optional and starts empty; breakfast time is taken from when the post is made
+    $("#bed").value = ""; $("#wake").value = ""; $("#sleep-box").open = false;
+    $("#bft").value = inMorning ? fromMin(n) : "";
     setPreview(null);
     setText("#sheet-title", isToday ? "今朝の記録" : "朝の記録"); setText("#submit", "投稿する");
   }
@@ -809,10 +836,12 @@ $("#rec-form").addEventListener("submit", async (e) => {
   const vis = $("#vis-private").checked ? "private" : "public";
   const date = $("#date").value, bed = normTime($("#bed").value), wake = normTime($("#wake").value);
   const bft = skipped ? "" : normTime($("#bft").value);
-  const menu = skipped ? "" : $("#menu").value.trim();
+  const foods = skipped ? [] : G.food.get().filter(f => f !== "その他");
+  const other = skipped || !G.food.get().includes("その他") ? "" : $("#menu-other").value.trim();
+  const menu = [...foods, ...(other ? [other] : [])].join("、").slice(0, 80);
   if (!date) { setStatus("日付を入れてください。", true); return; }
   const hasPhoto = !!photoBlob || (editing && editing.photo_path && !photoRemoved);
-  if (!skipped && !menu && !hasPhoto) { showPage(false); setStatus("写真を撮るか、食べたものを入れてください。", true); return; }
+  if (!skipped && !menu && !hasPhoto) { showPage(false); setStatus("写真を撮るか、食べたものを選んでください。", true); return; }
   const btn = $("#submit"); btn.disabled = true; setStatus("保存しています…");
   let uploaded = null;
   const hadTypeBefore = myType && myType.ready;
@@ -828,16 +857,17 @@ $("#rec-form").addEventListener("submit", async (e) => {
     }
     const row = {
       author: uid, date, visibility: vis, skipped, menu, bed, wake, bft, sleep_min: sleepMinutes(bed, wake),
-      maker: skipped ? "" : G.maker.get(), balance: skipped ? [] : G.balance.get(), feel: G.feel.get(),
-      // fields no longer asked are kept as they were on an existing record
-      tags: skipped ? [] : (editing ? editing.tags || [] : []), place: editing ? editing.place || "" : "", with_whom: editing ? editing.with_whom || "" : "",
+      maker: skipped ? "" : G.maker.get(), balance: skipped ? [] : balanceOf(foods), feel: G.feel.get(),
+      // the picked foods become tags; fields no longer asked keep their old values
+      tags: skipped ? [] : foods, place: editing ? editing.place || "" : "", with_whom: editing ? editing.with_whom || "" : "",
       dur: editing ? editing.dur || "" : "", sat: editing ? editing.sat || "" : "", mood: editing ? editing.mood || "" : "",
       note: $("#note").value.trim(), photo_path, photo_hidden: vis === "public" && $("#pvis-private").checked,
     };
     const { error } = await sb.from("posts").upsert(row, { onConflict: "author,date" });
     if (error) throw error;
     if (oldPath && oldPath !== photo_path) await sb.storage.from("photos").remove([oldPath]);
-    store.set("asalog.last", { ...(store.get("asalog.last") || {}), bed, wake, bft: bft || "07:15", maker: row.maker });
+    const lastSave = { ...(store.get("asalog.last") || {}), maker: row.maker }; if (bed) lastSave.bed = bed; if (wake) lastSave.wake = wake;
+    store.set("asalog.last", lastSave);
     photoBlob = null;
     const wasEdit = !!editing;
     pendingDay = date;
@@ -869,7 +899,7 @@ function renderTypeCard() {
     c.style.background = "linear-gradient(140deg,#334155,#6366F1)";
     c.append(el("div", "kicker", "あさタイプ診断"), el("h2", null, `あと${Math.max(1, t.need - t.have)}日記録すると、あなたのタイプがわかります`));
     const pr = el("div", "type-progress"); const i = el("i"); i.style.width = (t.have / t.need * 100) + "%"; pr.appendChild(i); c.appendChild(pr);
-    c.appendChild(el("p", null, "寝た時刻・起きた時刻と朝ごはんの記録から、朝型/夜型、しっかり/軽め、きっちり/ゆらぎの3つの軸で8タイプに分けます。"));
+    c.appendChild(el("p", null, "朝ごはんの記録（食べたもの・時間）から、朝型/夜型、しっかり/軽め、きっちり/ゆらぎの3つの軸で8タイプに分けます。"));
     const row = el("div", "btn-row"); const b = el("button", "btn sm ghost", "8つのタイプを見る"); b.type = "button"; b.addEventListener("click", () => show("types")); row.appendChild(b); c.appendChild(row);
     slot.appendChild(c); return;
   }
