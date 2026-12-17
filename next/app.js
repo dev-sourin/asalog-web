@@ -424,7 +424,7 @@ function card(p, opts = {}) {
     media.appendChild(img);
   } else {
     media.style.background = textBg(p);
-    media.appendChild(el("div", "big", p.skipped ? "今朝は朝ごはんなし" : (p.menu || "朝ごはん")));
+    media.appendChild(el("div", "big", `${mealEmoji(p)} ${p.skipped ? "今朝は朝ごはんなし" : (p.menu || "朝ごはん")}`));
   }
   media.appendChild(el("div", "shade"));
   const top = el("div", "over-top");
@@ -487,6 +487,34 @@ function card(p, opts = {}) {
 
 const visiblePosts = () => posts.filter(p => p.author === uid || (profiles[p.author] && profiles[p.author].status === "active"));
 function renderFeedSkeleton() { $("#days").replaceChildren(el("div", "skel")); }
+
+
+// ---------- emoji for posts without a photo ----------
+// Checked top to bottom: specific dishes first, then plain rice/bread, drinks last. Only food, drink and a few faces are ever shown.
+const MEAL_EMOJI = [
+  [/パンケーキ|ホットケーキ/, "🥞"], [/ワッフル/, "🧇"], [/クロワッサン/, "🥐"], [/ベーグル/, "🥯"], [/サンド/, "🥪"],
+  [/バーガー/, "🍔"], [/ピザ/, "🍕"], [/ドーナツ/, "🍩"], [/ケーキ/, "🍰"], [/クッキー|ビスケット/, "🍪"], [/チョコ/, "🍫"], [/プリン/, "🍮"],
+  [/カレー/, "🍛"], [/ラーメン|うどん|そば|蕎麦|麺|にゅうめん/, "🍜"], [/パスタ|スパゲ/, "🍝"], [/寿司|すし|鮨/, "🍣"],
+  [/おにぎり|おむすび/, "🍙"], [/餅|もち|団子|だんご|和菓子/, "🍡"],
+  [/目玉焼き|卵|たまご|玉子|タマゴ|オムレツ|スクランブル|TKG/, "🍳"],
+  [/鮭|さけ|しゃけ|サーモン|魚|さば|サバ|鯖|あじ|干物|ししゃも/, "🐟"], [/唐揚げ|からあげ|チキン|鶏|とり肉/, "🍗"],
+  [/ベーコン|ハム/, "🥓"], [/ソーセージ|ウインナー|ウィンナー/, "🌭"], [/肉|ステーキ|ハンバーグ|しょうが焼き/, "🍖"],
+  [/納豆|豆腐|豆/, "🫘"], [/味噌汁|みそ汁|みそしる|豚汁/, "🍲"], [/スープ|ポタージュ/, "🥣"],
+  [/シリアル|グラノーラ|オートミール|コーンフレーク/, "🥣"], [/ヨーグルト/, "🍨"],
+  [/バナナ/, "🍌"], [/りんご|リンゴ|林檎/, "🍎"], [/みかん|オレンジ|柑橘/, "🍊"], [/いちご|イチゴ|苺/, "🍓"], [/ぶどう|ブドウ|葡萄/, "🍇"],
+  [/キウイ/, "🥝"], [/もも|桃/, "🍑"], [/メロン/, "🍈"], [/パイナップル|パイン/, "🍍"], [/フルーツ|果物/, "🍎"],
+  [/アボカド/, "🥑"], [/トマト/, "🍅"], [/ブロッコリー/, "🥦"], [/にんじん|人参/, "🥕"], [/サラダ|野菜|レタス|キャベツ/, "🥗"],
+  [/さつまいも|焼き芋|焼きいも/, "🍠"], [/じゃがいも|ポテト/, "🥔"], [/コーン|とうもろこし/, "🌽"], [/チーズ/, "🧀"], [/ナッツ|アーモンド/, "🥜"],
+  [/弁当|定食/, "🍱"], [/おかゆ|お粥|粥|雑炊|丼/, "🍚"], [/パン|トースト/, "🍞"], [/ごはん|ご飯|白米|米|ライス/, "🍚"],
+  // drinks only when nothing to eat matched
+  [/牛乳|ミルク|豆乳/, "🥛"], [/コーヒー|珈琲|カフェ|ラテ/, "☕"], [/紅茶|お茶|緑茶|ほうじ茶|麦茶/, "🍵"], [/ジュース/, "🧃"], [/スムージー|プロテイン/, "🥤"],
+];
+function mealEmoji(p) {
+  if (p.skipped) return "😪";
+  const text = [p.menu || "", ...(p.tags || [])].join(" ");
+  for (const [re, e] of MEAL_EMOJI) if (re.test(text)) return e;
+  return "🍽️";
+}
 
 // ---------- home: one page per day, newest on the right ----------
 let dayKeys = [], dayIndex = 0, pendingDay = null, positioning = false, positionTimer = null, lastWidth = 0;
@@ -572,7 +600,7 @@ function renderDayPage(i) {
     const p = it.p;
     const src = p.skipped ? null : photoSrc(p);
     if (src) { const img = el("img"); img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.src = src; bub.appendChild(img); }
-    else { const t = el("div", "txt", p.skipped ? "なし" : (p.menu || "朝").slice(0, size > 90 ? 8 : 4)); t.style.background = textBg(p); t.style.fontSize = Math.max(11, Math.round(size / 6)) + "px"; bub.appendChild(t); }
+    else { const t = el("div", "txt emoji", mealEmoji(p)); t.style.background = textBg(p); t.style.fontSize = Math.round(size * 0.46) + "px"; t.setAttribute("aria-hidden", "true"); bub.appendChild(t); }
     const n = (likes[p.id] || new Set()).size; if (n) { const r = el("span", "bub-react", String(n)); bub.appendChild(r); }
     if (p.author === uid) b.classList.add("mine"); else if (!seen.has(p.id)) b.classList.add("unseen");
     b.append(bub, el("span", "bub-name", p.author === uid ? "あなた" : nameOf(p.author)));
@@ -646,7 +674,11 @@ function showStory(i) {
   const media = $("#story-media"); media.replaceChildren(); media.className = "story-media"; media.style.background = "#000";
   const src = p.skipped ? null : photoSrc(p);
   if (src) { const img = el("img"); img.alt = p.menu || "朝ごはんの写真"; img.src = src; media.appendChild(img); }
-  else { media.classList.add("text"); media.style.background = textBg(p); media.appendChild(el("div", "big", p.skipped ? "今朝は朝ごはんなし" : (p.menu || "朝ごはん"))); }
+  else {
+    media.classList.add("text"); media.style.background = textBg(p);
+    const wrap = el("div", "big-wrap"); wrap.append(el("div", "big-emoji", mealEmoji(p)), el("div", "big", p.skipped ? "今朝は朝ごはんなし" : (p.menu || "朝ごはん")));
+    media.appendChild(wrap);
+  }
   const av = $("#story-av"); av.textContent = nameOf(p.author).slice(0, 1); av.style.background = colorOf(p.author);
   setText("#story-name", p.author === uid ? `${nameOf(p.author)}（あなた）` : nameOf(p.author));
   const t = typeOf(p.author);
@@ -1023,7 +1055,7 @@ function renderMe() {
   list.forEach((p, idx) => {
     const b = el("button"); b.type = "button"; const src = photoSrc(p);
     if (src) { const img = el("img"); img.alt = p.menu || "朝ごはん"; img.loading = "lazy"; img.src = src; b.appendChild(img); }
-    else { b.style.background = textBg(p); b.style.color = "#fff"; b.style.padding = "6px"; b.textContent = p.menu || "写真なし"; }
+    else { b.style.background = textBg(p); const e = el("span", "album-emoji", mealEmoji(p)); b.appendChild(e); }
     const [, m, dd] = p.date.split("-").map(Number); b.appendChild(el("span", "d", `${m}/${dd}`));
     b.addEventListener("click", () => openStory(list, idx));
     album.appendChild(b);

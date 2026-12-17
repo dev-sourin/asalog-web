@@ -435,3 +435,9 @@ details.more summary span small.filled{color:var(--ink);font-weight:700}
 .icon-btn.danger{color:var(--danger)}
 /* items inside the scrolling sheet must keep their size (the photo area was being squeezed to a thin line) */
 .sheet-body > *{flex-shrink:0}
+
+/* emoji for posts without a photo */
+.bub .txt.emoji{padding:0;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.big-wrap{display:flex;flex-direction:column;align-items:center;gap:18px}
+.big-emoji{font-size:120px;line-height:1;filter:drop-shadow(0 6px 16px rgba(0,0,0,.25))}
+.album-emoji{position:absolute;inset:0;display:grid;place-items:center;font-size:40px}
