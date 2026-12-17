@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2a">
+<link rel="stylesheet" href="styles.css?v=2b">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -94,23 +94,13 @@
         <div class="field"><span class="lbl">アイコンの色</span><div class="swatches" id="j-colors" role="group" aria-label="アイコンの色"></div></div>
         <div class="field"><label for="j-bio">ひとこと紹介（任意）</label><input type="text" id="j-bio" maxlength="60" placeholder="例：朝はパン派。早起き練習中"></div>
       </div>
-      <div class="card">
-        <h2>記録の初期設定</h2>
-        <div class="seg" role="radiogroup" aria-label="投稿の公開範囲">
-          <input type="radio" name="jvis" id="jvis-public" value="public" checked><label for="jvis-public">みんなに公開</label>
-          <input type="radio" name="jvis" id="jvis-private" value="private"><label for="jvis-private">自分だけ</label>
-        </div>
-        <label class="check"><input type="checkbox" id="j-hide"> 写真はタイムラインに載せない</label>
-        <p class="hint">記録するたびに変えられます。</p>
-      </div>
+      <div hidden><input type="radio" name="jvis" id="jvis-public" value="public" checked><input type="radio" name="jvis" id="jvis-private" value="private"><input type="checkbox" id="j-hide"></div>
       <div class="card" id="j-rules-block">
         <h2>参加のルール</h2>
         <ul class="rules">
-          <li>投稿は、参加が認められたメンバーだけが見られます。</li>
-          <li>「自分だけ」の記録はタイムラインに載りません。内容（写真以外）は本人と管理者が確認できます。写真は本人しか見られません。</li>
-          <li>写真に他の人の顔や、住所などの個人情報が写らないようにしてください。</li>
-          <li>管理者は、ルールに合わない投稿の削除や参加の停止ができます。</li>
-          <li>自分のデータはいつでも書き出し・削除できます。</li>
+          <li>投稿はメンバーだけが見られます。写真や記録は「自分だけ」にもできます（自分だけの記録の内容は管理者のみ確認できます）。</li>
+          <li>人の顔や住所などが写らないようにしてください。</li>
+          <li>ルールに合わない投稿は、管理者が削除することがあります。</li>
         </ul>
         <label class="check"><input type="checkbox" id="j-agree"> ルールに同意する</label>
       </div>
@@ -209,7 +199,7 @@
       <h2>判定の仕組み</h2>
       <ul class="rules">
         <li><b>朝型 / 夜型</b>：寝た時刻と起きた時刻のちょうど真ん中（睡眠の中央時刻）が、午前4時より早いか遅いか。</li>
-        <li><b>しっかり / 軽め</b>：主食・主菜・副菜など3種類以上そろった朝が半分以上あるか。</li>
+        <li><b>しっかり / 軽め</b>：「くわしく書く」の「何がそろっていた？」で、ごはん・パン、おかず、野菜など3つ以上そろった朝が半分以上あるか。</li>
         <li><b>きっちり / ゆらぎ</b>：起きる時刻のばらつきが、前後45分におさまっているか。</li>
       </ul>
     </div>
@@ -265,11 +255,14 @@
 <div class="sheet-wrap" id="sheet" hidden>
   <form class="sheet" id="rec-form" novalidate role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="sheet-head">
-      <button class="icon-btn" type="button" id="sheet-close">キャンセル</button>
+      <button class="icon-btn" type="button" id="sheet-close">閉じる</button>
       <h2 id="sheet-title">今朝の記録</h2>
-      <input type="date" id="date" aria-label="日付" style="width:auto;min-height:34px;padding:4px 8px;font-size:13px">
+      <button class="icon-btn" type="button" id="date-btn" aria-label="日付を変える"><span id="date-label">今日</span> ▾</button>
     </div>
-    <div class="sheet-body">
+
+    <!-- page 1: basics -->
+    <div class="sheet-body" id="page-basic">
+      <input type="date" id="date" aria-label="日付" hidden>
       <div class="shot" id="shot">
         <div class="pick" id="shot-pick">
           <svg width="40" height="40"><use href="#i-camera"/></svg>
@@ -284,37 +277,59 @@
           <button type="button" id="photo-remove">外す</button>
         </div>
       </div>
-      <label class="check" id="skip-row"><input type="checkbox" id="skip"> 今日は朝ごはんを食べなかった</label>
+      <div class="q" id="photo-vis-row">
+        <span class="q-lbl">写真</span>
+        <div class="seg" role="radiogroup" aria-label="写真の公開範囲">
+          <input type="radio" name="pvis" id="pvis-public" value="public" checked><label for="pvis-public">みんなに見せる</label>
+          <input type="radio" name="pvis" id="pvis-private" value="private"><label for="pvis-private">自分だけ</label>
+        </div>
+      </div>
       <div class="field" id="menu-field"><input type="text" id="menu" maxlength="80" placeholder="何を食べた？（例：納豆ごはん、味噌汁）" aria-label="食べたもの"></div>
+      <div class="skipped-note" id="skipped-note" hidden>今日は朝ごはんなし、として記録します。<button class="link-inline" type="button" id="unskip">取り消す</button></div>
+
       <div class="times">
         <div class="field"><label for="bed">寝た</label><input type="time" id="bed"></div>
         <div class="field"><label for="wake">起きた</label><input type="time" id="wake"></div>
-        <div class="field"><label for="bft">朝ごはん</label><input type="time" id="bft"></div>
+        <div class="field" id="bft-field"><label for="bft">食べた</label><input type="time" id="bft"></div>
       </div>
-      <div id="rec-bar"></div>
       <div class="calc" id="calc"></div>
-      <div class="seg" role="radiogroup" aria-label="公開範囲">
-        <input type="radio" name="vis" id="vis-public" value="public" checked><label for="vis-public">みんなに公開</label>
-        <input type="radio" name="vis" id="vis-private" value="private"><label for="vis-private">自分だけ</label>
-      </div>
-      <label class="check" id="hide-photo-row"><input type="checkbox" id="hide-photo"> 写真はタイムラインに載せない</label>
-      <details class="more" id="more">
-        <summary>くわしく記録する（任意）</summary>
-        <div class="inner">
-          <div class="field"><span class="lbl">作った人</span><div class="chips" id="g-maker"></div></div>
-          <div class="field"><span class="lbl">そろっていたもの</span><div class="chips" id="g-balance"></div></div>
-          <div class="field"><span class="lbl">中身</span><div id="g-tags"></div></div>
-          <div class="field"><span class="lbl">目覚め</span><div class="chips" id="g-feel"></div></div>
-          <div class="field"><span class="lbl">食べた場所</span><div class="chips" id="g-place"></div></div>
-          <div class="field"><span class="lbl">だれと</span><div class="chips" id="g-with"></div></div>
-          <div class="field"><span class="lbl">食べるのにかけた時間</span><div class="chips" id="g-dur"></div></div>
-          <div class="field"><span class="lbl">満足度</span><div class="chips" id="g-sat"></div></div>
-          <div class="field"><span class="lbl">今朝の気分</span><div class="chips" id="g-mood"></div></div>
-          <div class="field"><label for="note">ひとこと</label><textarea id="note" maxlength="300" placeholder="今朝のこと、気づいたことなど"></textarea></div>
+
+      <div class="q">
+        <span class="q-lbl">投稿</span>
+        <div class="seg" role="radiogroup" aria-label="公開範囲">
+          <input type="radio" name="vis" id="vis-public" value="public" checked><label for="vis-public">みんなに公開</label>
+          <input type="radio" name="vis" id="vis-private" value="private"><label for="vis-private">自分だけ</label>
         </div>
-      </details>
-      <p class="hint" style="text-align:center">「自分だけ」の記録も、内容（写真以外）は管理者が確認できます。</p>
+      </div>
+      <p class="hint center" id="private-hint" hidden>「自分だけ」の記録はタイムラインに出ません（内容は管理者のみ確認できます）。</p>
+
+      <button class="more-btn" type="button" id="to-detail">
+        <span><b>くわしく書く</b><small id="detail-summary">作った人・中身・目覚め（任意）</small></span><span class="chev">›</span>
+      </button>
+      <button class="link-inline center" type="button" id="skip-btn">今日は朝ごはんを食べなかった</button>
     </div>
+
+    <!-- page 2: details (3 questions) -->
+    <div class="sheet-body" id="page-detail" hidden>
+      <button class="icon-btn" type="button" id="to-basic" style="align-self:flex-start">‹ 戻る</button>
+      <div class="qcard">
+        <h3>だれが作った？</h3>
+        <div class="choice-grid" id="g-maker"></div>
+      </div>
+      <div class="qcard" id="q-balance">
+        <h3>何がそろっていた？<small>いくつでも</small></h3>
+        <div class="choice-grid three" id="g-balance"></div>
+      </div>
+      <div class="qcard">
+        <h3>目覚めはどうだった？</h3>
+        <div class="choice-grid three" id="g-feel"></div>
+      </div>
+      <div class="qcard">
+        <h3>ひとこと<small>任意</small></h3>
+        <textarea id="note" maxlength="300" placeholder="今朝のこと、気づいたことなど"></textarea>
+      </div>
+    </div>
+
     <div class="sheet-foot">
       <button class="btn yolk block" id="submit" type="submit">投稿する</button>
       <div class="status" id="status" role="status"></div>
@@ -366,6 +381,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=2a"></script>
+<script type="module" src="app.js?v=2b"></script>
 </body>
 </html>

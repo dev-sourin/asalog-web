@@ -97,28 +97,28 @@ function computeType(list) {
 }
 const typeGrad = (code) => { const t = TYPES[code]; return t ? `linear-gradient(140deg, ${t.grad[0]}, ${t.grad[1]})` : "var(--ink)"; };
 
-// ---------- form chip groups ----------
-function chipGroup(box, options, multi, small) {
+// ---------- simple choice groups (record details) ----------
+const MAKER_CHOICES = [["self", "自分", "🧑‍🍳"], ["family", "家族・同居人", "🏠"], ["shop", "お店・外食", "🍽️"], ["bought", "買ったもの", "🛒"]];
+const BAL_CHOICES = [["staple", "ごはん・パン", "🍚"], ["main", "おかず", "🐟"], ["side", "野菜", "🥗"], ["soup", "汁物", "🥣"], ["fruit", "果物", "🍎"], ["dairy", "乳製品", "🥛"]];
+const FEEL_CHOICES = [["4", "すっきり", "😊"], ["3", "ふつう", "🙂"], ["2", "ねむい", "😪"]];
+function choiceGroup(box, options, multi, onChange) {
   const sel = new Set();
-  options.forEach(([v, l]) => {
-    const b = el("button", "chip" + (small ? " sm" : ""), l); b.type = "button"; b.dataset.v = v; b.setAttribute("aria-pressed", "false");
-    b.addEventListener("click", () => { if (multi) { sel.has(v) ? sel.delete(v) : sel.add(v); } else { const had = sel.has(v); sel.clear(); if (!had) sel.add(v); } sync(); vibrate(8); });
+  options.forEach(([v, l, emo]) => {
+    const b = el("button", "choice"); b.type = "button"; b.dataset.v = v; b.setAttribute("aria-pressed", "false");
+    b.append(el("span", "emo", emo), el("span", null, l));
+    b.addEventListener("click", () => { if (multi) { sel.has(v) ? sel.delete(v) : sel.add(v); } else { const had = sel.has(v); sel.clear(); if (!had) sel.add(v); } sync(); vibrate(8); onChange && onChange(); });
     box.appendChild(b);
   });
-  function sync() { box.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", String(sel.has(b.dataset.v)))); }
+  function sync() { box.querySelectorAll(".choice").forEach(b => b.setAttribute("aria-pressed", String(sel.has(b.dataset.v)))); }
   return { get: () => multi ? [...sel] : ([...sel][0] || ""), set(v) { sel.clear(); (Array.isArray(v) ? v : (v ? [v] : [])).forEach(x => { if (options.some(o => o[0] === x)) sel.add(x); }); sync(); } };
 }
 const G = {
-  maker: chipGroup($("#g-maker"), MAKERS, false), balance: chipGroup($("#g-balance"), BALANCE, true), feel: chipGroup($("#g-feel"), FEELS, false),
-  place: chipGroup($("#g-place"), PLACES, false), with: chipGroup($("#g-with"), WITHS, false), dur: chipGroup($("#g-dur"), DURS, false),
-  sat: chipGroup($("#g-sat"), SATS, false), mood: chipGroup($("#g-mood"), MOODS, false),
+  maker: choiceGroup($("#g-maker"), MAKER_CHOICES, false, () => updateDetailSummary()),
+  balance: choiceGroup($("#g-balance"), BAL_CHOICES, true, () => updateDetailSummary()),
+  feel: choiceGroup($("#g-feel"), FEEL_CHOICES, false, () => updateDetailSummary()),
 };
-const tagGroups = TAG_GROUPS.map(([name, list]) => {
-  const wrap = $("#g-tags"); wrap.appendChild(el("div", "sublbl", name));
-  const box = el("div", "chips"); box.style.marginBottom = "6px"; wrap.appendChild(box);
-  return chipGroup(box, list.map(t => [t, t]), true, true);
-});
-const tags = { get: () => tagGroups.flatMap(g => g.get()), set: (v) => tagGroups.forEach(g => g.set(v || [])) };
+BAL_CHOICES.forEach(([k, l]) => { BAL_LABEL[k] = l; });
+MAKER_LABEL.family = "家族・同居人がつくった";
 
 // ---------- state ----------
 let sb = null, session = null, uid = null, me = null;
@@ -621,6 +621,7 @@ function nowRounded() { const d = new Date(); return d.getHours() * 60 + Math.fl
 function openSheet(opts = {}) {
   $("#date").value = opts.date || todayKey();
   loadOwnForDate();
+  $("#date").hidden = true;
   $("#sheet").hidden = false; document.body.style.overflow = "hidden";
   if (opts.file) handlePhoto(opts.file);
 }
@@ -628,34 +629,57 @@ function closeSheet() { $("#sheet").hidden = true; document.body.style.overflow 
 $("#sheet-close").addEventListener("click", closeSheet);
 $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") closeSheet(); });
 
+let skipped = false;
 function updateCalc() {
   const m = sleepMinutes($("#bed").value, $("#wake").value);
   $("#calc").replaceChildren("睡眠 ", el("b", null, fmtDur(m)));
-  $("#rec-bar").replaceChildren(sleepBar({ bed: $("#bed").value, wake: $("#wake").value, bft: $("#bft").value, skipped: $("#skip").checked }, true));
 }
-["#bed", "#wake", "#bft"].forEach(s => $(s).addEventListener("input", updateCalc));
-function syncSkip() {
-  const sk = $("#skip").checked;
-  $("#shot").hidden = sk; $("#menu-field").hidden = sk; $("#bft").disabled = sk;
-  syncHidePhoto(); updateCalc();
+["#bed", "#wake"].forEach(s => $(s).addEventListener("input", updateCalc));
+const hasPhotoNow = () => !!(photoBlob || (editing && editing.photo_path && !photoRemoved));
+function syncForm() {
+  const priv = $("#vis-private").checked;
+  $("#shot").hidden = skipped; $("#menu-field").hidden = skipped; $("#bft-field").hidden = skipped;
+  $("#skipped-note").hidden = !skipped; $("#skip-btn").hidden = skipped;
+  $("#photo-vis-row").hidden = skipped || priv || !hasPhotoNow();
+  $("#private-hint").hidden = !priv;
+  $("#q-balance").hidden = skipped; $("#g-maker").closest(".qcard").hidden = skipped;
+  updateCalc(); updateDetailSummary();
 }
-$("#skip").addEventListener("change", syncSkip);
-function syncHidePhoto() { $("#hide-photo-row").hidden = $("#vis-private").checked || $("#skip").checked || !(photoBlob || (editing && editing.photo_path && !photoRemoved)); }
-document.querySelectorAll('input[name="vis"]').forEach(r => r.addEventListener("change", syncHidePhoto));
+document.querySelectorAll('input[name="vis"]').forEach(r => r.addEventListener("change", syncForm));
+$("#skip-btn").addEventListener("click", () => { skipped = true; syncForm(); });
+$("#unskip").addEventListener("click", () => { skipped = false; syncForm(); });
+function updateDetailSummary() {
+  const parts = [];
+  if (!skipped && G.maker.get()) parts.push(MAKER_CHOICES.find(c => c[0] === G.maker.get())[1]);
+  if (!skipped && G.balance.get().length) parts.push(G.balance.get().map(k => BAL_LABEL[k]).join("・"));
+  if (G.feel.get()) parts.push(FEEL_LABEL[G.feel.get()]);
+  if ($("#note").value.trim()) parts.push("ひとことあり");
+  const s = $("#detail-summary"); s.textContent = parts.length ? parts.join(" / ") : "作った人・中身・目覚め（任意）"; s.classList.toggle("filled", !!parts.length);
+}
+$("#note").addEventListener("input", updateDetailSummary);
+function showPage(detail) {
+  $("#page-basic").hidden = detail; $("#page-detail").hidden = !detail;
+  const body = detail ? $("#page-detail") : $("#page-basic"); body.scrollTop = 0;
+}
+$("#to-detail").addEventListener("click", () => showPage(true));
+$("#to-basic").addEventListener("click", () => showPage(false));
+function syncDateLabel() {
+  const d = $("#date").value; setText("#date-label", d === todayKey() ? "今日" : (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : "今日"));
+}
+$("#date-btn").addEventListener("click", () => { const i = $("#date"); i.hidden = !i.hidden; if (!i.hidden) { try { i.showPicker && i.showPicker(); } catch {} i.focus(); } });
 
 function setPreview(src) {
   const shot = $("#shot"); shot.querySelectorAll(":scope > img").forEach(i => i.remove());
   shot.classList.toggle("has", !!src);
   $("#shot-pick").hidden = !!src; $("#shot-tools").hidden = !src;
   if (src) { const img = el("img"); img.alt = "選んだ写真"; img.src = src; shot.insertBefore(img, shot.firstChild); }
-  syncHidePhoto();
+  syncForm();
 }
 async function handlePhoto(f) {
   try {
     const { blob, url } = await compress(f, 1440, 0.84);
     photoBlob = blob; photoRemoved = false; if (photoPreview) URL.revokeObjectURL(photoPreview); photoPreview = url; setPreview(url);
     vibrate(10);
-    setTimeout(() => { if (!$("#menu").value) $("#menu").focus({ preventScroll: true }); }, 250);
   } catch { setStatus("この写真は読み込めませんでした。JPEGかPNGで試してください。", true); }
 }
 ["#photo-cam", "#photo-lib", "#photo-re"].forEach(s => $(s).addEventListener("change", (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) handlePhoto(f); }));
@@ -664,8 +688,8 @@ $("#photo-remove").addEventListener("click", () => { photoBlob = null; photoRemo
 function loadImage(src) { return new Promise((res, rej) => { const u = URL.createObjectURL(src); const i = new Image(); i.onload = () => res({ i, u }); i.onerror = () => { URL.revokeObjectURL(u); rej(); }; i.src = u; }); }
 async function compress(file, max, q) {
   const { i, u } = await loadImage(file);
-  const s = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight));
-  const cv = document.createElement("canvas"); cv.width = Math.round(i.naturalWidth * s); cv.height = Math.round(i.naturalHeight * s);
+  const sc = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight));
+  const cv = document.createElement("canvas"); cv.width = Math.round(i.naturalWidth * sc); cv.height = Math.round(i.naturalHeight * sc);
   cv.getContext("2d").drawImage(i, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
   const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", q));
   if (!blob) throw new Error("encode");
@@ -680,31 +704,28 @@ function loadOwnForDate() {
   const l = store.get("asalog.last") || {};
   if (p) {
     (p.visibility === "private" ? $("#vis-private") : $("#vis-public")).checked = true;
-    $("#skip").checked = !!p.skipped; $("#hide-photo").checked = !!p.photo_hidden;
+    (p.photo_hidden ? $("#pvis-private") : $("#pvis-public")).checked = true;
+    skipped = !!p.skipped;
     $("#menu").value = p.menu || ""; $("#bed").value = p.bed || ""; $("#wake").value = p.wake || ""; $("#bft").value = p.bft || ""; $("#note").value = p.note || "";
-    tags.set(p.tags); G.maker.set(p.maker); G.balance.set(p.balance); G.feel.set(p.feel);
-    G.place.set(p.place); G.with.set(p.with_whom); G.dur.set(p.dur); G.sat.set(p.sat); G.mood.set(p.mood);
-    $("#more").open = !!(p.maker || (p.balance || []).length || (p.tags || []).length || p.feel || p.place || p.with_whom || p.dur || p.sat || p.mood || p.note);
+    G.maker.set(p.maker === "partner" || p.maker === "mate" ? "family" : p.maker); G.balance.set(p.balance); G.feel.set(p.feel === "5" ? "4" : p.feel === "1" ? "2" : p.feel);
     setPreview(photoSrc(p));
     setText("#sheet-title", "記録を編集"); setText("#submit", "更新する");
   } else {
-    (((l.vis || (me && me.default_vis)) === "private") ? $("#vis-private") : $("#vis-public")).checked = true;
-    $("#skip").checked = false; $("#hide-photo").checked = l.hidePhoto != null ? !!l.hidePhoto : !!(me && me.default_hide_photo);
+    $("#vis-public").checked = true; $("#pvis-public").checked = true;
+    skipped = false;
     $("#menu").value = ""; $("#note").value = "";
-    tags.set([]); G.balance.set([]); G.feel.set(""); G.place.set(""); G.with.set(""); G.dur.set(""); G.sat.set(""); G.mood.set("");
-    G.maker.set(l.maker || "");
-    $("#more").open = false;
+    G.balance.set([]); G.feel.set(""); G.maker.set(l.maker && MAKER_CHOICES.some(c => c[0] === l.maker) ? l.maker : "");
     const isToday = date === todayKey(); const n = nowRounded();
     const inMorning = isToday && n >= 4 * 60 && n < 12 * 60;
     $("#bed").value = l.bed || "23:30";
     $("#wake").value = l.wake || "06:45";
     $("#bft").value = inMorning ? fromMin(n) : (l.bft || "07:15");
     setPreview(null);
-    setText("#sheet-title", isToday ? "今朝の記録" : dayLabel(date)); setText("#submit", "投稿する");
+    setText("#sheet-title", isToday ? "今朝の記録" : "朝の記録"); setText("#submit", "投稿する");
   }
-  syncSkip(); setStatus("");
+  syncDateLabel(); showPage(false); syncForm(); setStatus("");
 }
-$("#date").addEventListener("change", loadOwnForDate);
+$("#date").addEventListener("change", () => { $("#date").hidden = true; loadOwnForDate(); });
 
 function streakOf(list) {
   const byDate = new Set(list.map(p => p.date)); let n = 0; const d = new Date();
@@ -716,11 +737,11 @@ $("#rec-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const vis = $("#vis-private").checked ? "private" : "public";
   const date = $("#date").value, bed = normTime($("#bed").value), wake = normTime($("#wake").value);
-  const skipped = $("#skip").checked, bft = skipped ? "" : normTime($("#bft").value);
+  const bft = skipped ? "" : normTime($("#bft").value);
   const menu = skipped ? "" : $("#menu").value.trim();
   if (!date) { setStatus("日付を入れてください。", true); return; }
   const hasPhoto = !!photoBlob || (editing && editing.photo_path && !photoRemoved);
-  if (!skipped && !menu && !hasPhoto) { setStatus("写真を撮るか、食べたものを入れてください。", true); return; }
+  if (!skipped && !menu && !hasPhoto) { showPage(false); setStatus("写真を撮るか、食べたものを入れてください。", true); return; }
   const btn = $("#submit"); btn.disabled = true; setStatus("保存しています…");
   let uploaded = null;
   const hadTypeBefore = myType && myType.ready;
@@ -736,14 +757,16 @@ $("#rec-form").addEventListener("submit", async (e) => {
     }
     const row = {
       author: uid, date, visibility: vis, skipped, menu, bed, wake, bft, sleep_min: sleepMinutes(bed, wake),
-      maker: skipped ? "" : G.maker.get(), tags: skipped ? [] : tags.get(), balance: skipped ? [] : G.balance.get(),
-      feel: G.feel.get(), place: G.place.get(), with_whom: G.with.get(), dur: G.dur.get(), sat: G.sat.get(), mood: G.mood.get(),
-      note: $("#note").value.trim(), photo_path, photo_hidden: vis === "public" && $("#hide-photo").checked,
+      maker: skipped ? "" : G.maker.get(), balance: skipped ? [] : G.balance.get(), feel: G.feel.get(),
+      // fields no longer asked are kept as they were on an existing record
+      tags: skipped ? [] : (editing ? editing.tags || [] : []), place: editing ? editing.place || "" : "", with_whom: editing ? editing.with_whom || "" : "",
+      dur: editing ? editing.dur || "" : "", sat: editing ? editing.sat || "" : "", mood: editing ? editing.mood || "" : "",
+      note: $("#note").value.trim(), photo_path, photo_hidden: vis === "public" && $("#pvis-private").checked,
     };
     const { error } = await sb.from("posts").upsert(row, { onConflict: "author,date" });
     if (error) throw error;
     if (oldPath && oldPath !== photo_path) await sb.storage.from("photos").remove([oldPath]);
-    store.set("asalog.last", { ...(store.get("asalog.last") || {}), bed, wake, bft: bft || "07:15", vis, maker: row.maker, hidePhoto: $("#hide-photo").checked });
+    store.set("asalog.last", { ...(store.get("asalog.last") || {}), bed, wake, bft: bft || "07:15", maker: row.maker });
     photoBlob = null;
     const wasEdit = !!editing;
     await loadFeed();
