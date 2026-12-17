@@ -352,7 +352,6 @@ function updateMyType() {
     sb.from("profiles").update({ type_code: code }).eq("id", uid).then(({ error }) => { if (!error) { me.type_code = code; profiles[uid] = { ...profiles[uid], type_code: code }; } });
   }
 }
-$("#feed-more").addEventListener("click", async () => { feedLimit += 60; try { await loadFeed(); } catch {} });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && me && me.status === "active" && currentView === "home" && $("#sheet").hidden && $("#story").hidden) loadFeed().catch(() => {}); });
 
 // ---------- sleep bar ----------
@@ -471,23 +470,125 @@ function card(p, opts = {}) {
 }
 
 const visiblePosts = () => posts.filter(p => p.author === uid || (profiles[p.author] && profiles[p.author].status === "active"));
-function renderFeedSkeleton() { $("#feed").replaceChildren(el("div", "skel"), el("div", "skel")); }
-function renderHome() {
-  renderStories();
-  renderCta();
-  const box = $("#feed"); box.replaceChildren();
-  const list = visiblePosts();
-  if (!list.length) {
-    const e = el("div", "empty"); e.append(el("h3", null, "まだ投稿がありません"), el("p", "hint", "最初の朝ごはんを投稿して、仲間を招待しましょう。"));
-    box.appendChild(e);
-  }
-  const today = todayKey(); let cur = null;
-  list.forEach(p => {
-    if (p.date !== cur) { cur = p.date; box.appendChild(el("div", "day-head", p.date === today ? "今日" : dayLabel(p.date))); }
-    box.appendChild(card(p));
-  });
-  $("#feed-more").hidden = !feedHasMore;
+function renderFeedSkeleton() { $("#days").replaceChildren(el("div", "skel")); }
+
+// ---------- home: one page per day, newest on the right ----------
+let dayKeys = [], dayIndex = 0, pendingDay = null, positioning = false, positionTimer = null, lastWidth = 0;
+const SEEN_KEY = "asalog.seen";
+const seenSet = () => new Set(store.get(SEEN_KEY) || []);
+function markSeen(id) { const s = store.get(SEEN_KEY) || []; if (!s.includes(id)) { s.push(id); store.set(SEEN_KEY, s.slice(-500)); } }
+const dayPosts = (key) => visiblePosts().filter(p => p.date === key).sort((a, b) => (a.author === uid ? -1 : b.author === uid ? 1 : (a.created_at || "").localeCompare(b.created_at || "")));
+function shortDay(key) {
+  const t = todayKey(); const y = new Date(); y.setDate(y.getDate() - 1);
+  if (key === t) return "今日"; if (key === ymd(y)) return "きのう"; return dayLabel(key);
 }
+function renderHome() {
+  lastWidth = document.documentElement.clientWidth;
+  const keep = pendingDay || dayKeys[dayIndex] || todayKey(); pendingDay = null;
+  const set = new Set(visiblePosts().map(p => p.date)); set.add(todayKey());
+  dayKeys = [...set].sort();
+  const box = $("#days"); box.replaceChildren();
+  dayKeys.forEach(k => { const d = el("div", "day"); d.dataset.key = k; box.appendChild(d); });
+  const target = dayKeys.indexOf(keep) >= 0 ? dayKeys.indexOf(keep) : dayKeys.length - 1;
+  dayIndex = target; positioning = true;
+  renderDayPage(target); renderDayPage(target - 1); renderDayPage(target + 1); syncDayHead();
+  // scrolling the page element itself into place makes it the browser's snap target,
+  // so a later re-snap (after images load or the layout changes) keeps this day
+  const place = () => { const pg = box.children[target]; if (pg) pg.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" }); dayIndex = target; };
+  place(); requestAnimationFrame(place);
+  clearTimeout(positionTimer); positionTimer = setTimeout(() => { place(); positioning = false; syncDayHead(); }, 150);
+}
+function fieldSize() {
+  const w = Math.min(520, document.documentElement.clientWidth) - 32;
+  const h = Math.max(340, Math.min(640, window.innerHeight - 290));
+  return { w, h };
+}
+// deterministic pseudo-random from a string
+function seeded(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; }
+function layoutBubbles(items, W, H, seedKey) {
+  const n = items.length; if (!n) return [];
+  const rnd = seeded(seedKey + ":" + n);
+  let base = n <= 1 ? 92 : n <= 3 ? 76 : n <= 6 ? 62 : n <= 10 ? 52 : n <= 16 ? 44 : 38;
+  const rs = items.map((it, i) => base * (it.big ? 1.12 : 0.9 + rnd() * 0.2));
+  const area = rs.reduce((a, r) => a + Math.PI * (r + 14) ** 2, 0);
+  const k = Math.min(1, Math.sqrt((W * H * 0.55) / area)); for (let i = 0; i < n; i++) rs[i] *= k;
+  const pad = 10, labelH = 20;
+  const pts = rs.map((r, i) => {
+    if (n === 1) return { x: W / 2, y: H / 2, r };
+    const ang = (i / n) * Math.PI * 2 + rnd() * 0.8, rad = Math.min(W, H) * (0.18 + rnd() * 0.22);
+    return { x: W / 2 + Math.cos(ang) * rad, y: H / 2 + Math.sin(ang) * rad * 0.9, r };
+  });
+  for (let it = 0; it < 260; it++) {
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const a = pts[i], b = pts[j]; let dx = b.x - a.x, dy = b.y - a.y; let d = Math.hypot(dx, dy) || 0.01;
+      const min = a.r + b.r + 18; if (d < min) { const push = (min - d) / 2; dx /= d; dy /= d; a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push; }
+    }
+    pts.forEach(p => { p.x += (W / 2 - p.x) * 0.004; p.y += (H / 2 - p.y) * 0.004; p.x = clamp(p.x, p.r + pad, W - p.r - pad); p.y = clamp(p.y, p.r + pad, H - p.r - pad - labelH); });
+  }
+  return pts;
+}
+function renderDayPage(i) {
+  if (i < 0 || i >= dayKeys.length) return;
+  const page = $("#days").children[i]; if (!page || page.dataset.rendered === "1") return;
+  page.dataset.rendered = "1";
+  const key = dayKeys[i]; const list = dayPosts(key);
+  const { w, h } = fieldSize();
+  const area = el("div", "field-area"); area.style.height = h + "px";
+  const items = list.map(p => ({ p, big: p.author === uid }));
+  const isToday = key === todayKey(); const posted = myPosts.some(p => p.date === key);
+  if (isToday && !posted) items.unshift({ add: true, big: true });
+  if (!items.length) {
+    const e = el("div", "day-empty"); e.append(el("b", null, "この日の投稿はありません"), document.createTextNode("左右にスワイプして、ほかの日を見てみましょう。")); area.appendChild(e);
+  }
+  const pts = layoutBubbles(items, w, h, key);
+  const seen = seenSet();
+  items.forEach((it, k) => {
+    const pt = pts[k]; const size = Math.round(pt.r * 2);
+    const b = el("button", "bubble"); b.type = "button";
+    b.style.left = pt.x + "px"; b.style.top = (pt.y + 10) + "px";
+    const rnd = seeded(key + k); b.style.setProperty("--dur", (4.5 + rnd() * 3).toFixed(2) + "s"); b.style.setProperty("--delay", (-rnd() * 4).toFixed(2) + "s");
+    const bub = el("div", "bub"); bub.style.width = bub.style.height = size + "px";
+    if (it.add) {
+      b.classList.add("add"); bub.appendChild(svgUse("i-plus")); b.append(bub, el("span", "bub-name", "今朝を記録"));
+      b.setAttribute("aria-label", "今朝の朝ごはんを記録する"); b.addEventListener("click", () => openSheet());
+      area.appendChild(b); return;
+    }
+    const p = it.p;
+    const src = p.skipped ? null : photoSrc(p);
+    if (src) { const img = el("img"); img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.src = src; bub.appendChild(img); }
+    else { const t = el("div", "txt", p.skipped ? "なし" : (p.menu || "朝").slice(0, size > 90 ? 8 : 4)); t.style.background = textBg(p); t.style.fontSize = Math.max(11, Math.round(size / 6)) + "px"; bub.appendChild(t); }
+    const n = (likes[p.id] || new Set()).size; if (n) { const r = el("span", "bub-react", String(n)); bub.appendChild(r); }
+    if (p.author === uid) b.classList.add("mine"); else if (!seen.has(p.id)) b.classList.add("unseen");
+    b.append(bub, el("span", "bub-name", p.author === uid ? "あなた" : nameOf(p.author)));
+    b.setAttribute("aria-label", `${nameOf(p.author)}の朝ごはん${p.menu ? "：" + p.menu : ""}`);
+    const idx = list.indexOf(p);
+    b.addEventListener("click", () => openStory(list, idx));
+    area.appendChild(b);
+  });
+  page.replaceChildren(area);
+}
+function syncDayHead() {
+  $("#home-hint").hidden = !!store.get("asalog.hint");
+  const key = dayKeys[dayIndex] || todayKey(); const list = dayPosts(key);
+  setText("#day-label", shortDay(key));
+  setText("#day-count", list.length ? `${list.length}人の朝` : (key === todayKey() ? "まだ誰も投稿していません" : "投稿なし"));
+  $("#day-prev").disabled = dayIndex <= 0 && !feedHasMore;
+  $("#day-next").disabled = dayIndex >= dayKeys.length - 1;
+}
+let scrollTimer = null;
+$("#days").addEventListener("scroll", () => {
+  if (positioning) return;
+  const box = $("#days"); const i = Math.round(box.scrollLeft / Math.max(1, box.clientWidth));
+  if (i !== dayIndex) { store.set("asalog.hint", 1); $("#home-hint").hidden = true; dayIndex = clamp(i, 0, dayKeys.length - 1); syncDayHead(); renderDayPage(dayIndex - 1); renderDayPage(dayIndex); renderDayPage(dayIndex + 1); vibrate(5); }
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(async () => { if (dayIndex === 0 && feedHasMore) { pendingDay = dayKeys[0]; feedLimit += 60; try { await loadFeed(); } catch {} } }, 250);
+}, { passive: true });
+function goDay(delta) { const pg = $("#days").children[clamp(dayIndex + delta, 0, dayKeys.length - 1)]; if (pg) pg.scrollIntoView({ inline: "center", block: "nearest", behavior: reduceMotion() ? "instant" : "smooth" }); }
+$("#day-prev").addEventListener("click", () => goDay(-1));
+$("#day-next").addEventListener("click", () => goDay(1));
+let resizeTimer = null;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { const w = document.documentElement.clientWidth; if (w === lastWidth) { const pg = $("#days").children[dayIndex]; if (currentView === "home" && pg) pg.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" }); return; } lastWidth = w; if (currentView === "home" && dayKeys.length) { document.querySelectorAll("#days .day").forEach(d => d.dataset.rendered = ""); pendingDay = dayKeys[dayIndex]; renderHome(); } }, 200); });
+
 async function toggleLike(p, on) {
   const set = (likes[p.id] ||= new Set());
   on ? set.add(uid) : set.delete(uid);
@@ -497,123 +598,93 @@ async function toggleLike(p, on) {
   if (error && !/duplicate/i.test(error.message || "")) { on ? set.delete(uid) : set.add(uid); refreshReacts(p); toast("おはようを送れませんでした"); }
 }
 function refreshReacts(p) {
-  document.querySelectorAll(`.post[data-id="${p.id}"] .foot .react`).forEach(old => { const n = reactButton(p); if (old.getAttribute("aria-pressed") !== n.getAttribute("aria-pressed") && n.getAttribute("aria-pressed") === "true") n.classList.add("pop"); old.replaceWith(n); });
   if (storyState && storyState.list[storyState.i] && storyState.list[storyState.i].id === p.id) syncStoryReact();
+  storyDirty = true;
 }
 async function deletePost(p) {
   const { error } = await sb.from("posts").delete().eq("id", p.id);
   if (error) throw error;
   if (p.photo_path) await sb.storage.from("photos").remove([p.photo_path]);
+  pendingDay = p.date;
   await loadFeed();
   if (currentView === "me") renderMe();
   toast("削除しました");
 }
 
-// ---------- stories ----------
-const SEEN_KEY = "asalog.seen";
-const seenSet = () => new Set(store.get(SEEN_KEY) || []);
-function markSeen(id) { const s = store.get(SEEN_KEY) || []; if (!s.includes(id)) { s.push(id); store.set(SEEN_KEY, s.slice(-400)); } }
-const todayPosts = () => visiblePosts().filter(p => p.date === todayKey()).sort((a, b) => (a.author === uid ? -1 : b.author === uid ? 1 : a.created_at.localeCompare(b.created_at)));
-function renderStories() {
-  const box = $("#stories"); box.replaceChildren();
-  const list = todayPosts(); const seen = seenSet();
-  const posted = myPosts.some(p => p.date === todayKey());
-  if (!posted) {
-    const b = el("button", "story-bubble story-add"); b.type = "button";
-    const ring = el("div", "story-ring"); const inn = el("div", "in"); inn.appendChild(svgUse("i-plus")); ring.appendChild(inn);
-    b.append(ring, el("span", null, "今朝の記録")); b.addEventListener("click", () => openSheet());
-    box.appendChild(b);
-  }
-  list.forEach((p, i) => {
-    const b = el("button", "story-bubble"); b.type = "button";
-    const ring = el("div", "story-ring" + (seen.has(p.id) ? " seen" : "")); const inn = el("div", "in");
-    const src = p.skipped ? null : photoSrc(p);
-    if (src) { const img = el("img"); img.alt = ""; img.src = src; img.loading = "lazy"; inn.appendChild(img); }
-    else { inn.style.background = colorOf(p.author); inn.textContent = nameOf(p.author).slice(0, 1); }
-    ring.appendChild(inn);
-    b.append(ring, el("span", null, p.author === uid ? "あなた" : nameOf(p.author)));
-    b.addEventListener("click", () => openStory(list, i));
-    box.appendChild(b);
-  });
-  box.hidden = !box.childNodes.length;
-}
-function renderCta() {
-  const slot = $("#cta-slot"); slot.replaceChildren();
-  if (myPosts.some(p => p.date === todayKey())) return;
-  const h = new Date().getHours();
-  const c = el("div", "cta"); c.appendChild(el("div", "sunrise"));
-  const others = todayPosts().length;
-  c.appendChild(el("h2", null, h < 11 ? "おはよう！今朝の朝ごはん、撮っておこう" : "今日の朝ごはんを記録しよう"));
-  c.appendChild(el("p", null, others ? `今日はもう${others}人が投稿しています。` : "撮るだけでOK。くわしい入力はあとからでも大丈夫。"));
-  const row = el("div", "row");
-  const cam = el("label", "btn-light"); cam.append(svgUse("i-camera"), "撮影する");
-  const inp = el("input"); inp.type = "file"; inp.accept = "image/*"; inp.setAttribute("capture", "environment");
-  inp.addEventListener("change", (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) openSheet({ file: f }); });
-  cam.appendChild(inp);
-  const nophoto = el("button", "btn-light ghost", "写真なしで記録"); nophoto.type = "button"; nophoto.addEventListener("click", () => openSheet());
-  row.append(cam, nophoto); c.appendChild(row);
-  slot.appendChild(c);
-}
-
-let storyState = null;
+// ---------- detail viewer (tap a bubble) ----------
+let storyState = null, storyDirty = false;
 function openStory(list, i) {
   if (!list.length) return;
-  storyState = { list, i, t0: 0, raf: 0, paused: false, elapsed: 0 };
+  storyState = { list, i };
   $("#story").hidden = false; document.body.style.overflow = "hidden";
-  const bars = $("#story-bars"); bars.replaceChildren(...list.map(() => { const s = el("span"); s.appendChild(el("i")); return s; }));
+  $("#story-bars").replaceChildren(...list.map(() => { const s = el("span"); s.appendChild(el("i")); return s; }));
+  $("#story-bars").hidden = list.length < 2;
   showStory(i);
 }
-const STORY_MS = 5000;
 function showStory(i) {
   const st = storyState; if (!st) return;
   if (i < 0) i = 0;
   if (i >= st.list.length) { closeStory(); return; }
-  st.i = i; st.elapsed = 0; st.t0 = performance.now();
+  st.i = i;
   const p = st.list[i]; markSeen(p.id);
-  const media = $("#story-media"); media.replaceChildren(); media.className = "story-media";
+  const media = $("#story-media"); media.replaceChildren(); media.className = "story-media"; media.style.background = "#000";
   const src = p.skipped ? null : photoSrc(p);
   if (src) { const img = el("img"); img.alt = p.menu || "朝ごはんの写真"; img.src = src; media.appendChild(img); }
   else { media.classList.add("text"); media.style.background = textBg(p); media.appendChild(el("div", "big", p.skipped ? "今朝は朝ごはんなし" : (p.menu || "朝ごはん"))); }
-  if (src) media.style.background = "#000";
   const av = $("#story-av"); av.textContent = nameOf(p.author).slice(0, 1); av.style.background = colorOf(p.author);
   setText("#story-name", p.author === uid ? `${nameOf(p.author)}（あなた）` : nameOf(p.author));
   const t = typeOf(p.author);
-  setText("#story-sub", [t ? TYPES[t].name : "", MAKER_LABEL[p.maker] || ""].filter(Boolean).join("・"));
+  setText("#story-sub", [shortDay(p.date), t ? TYPES[t].name : ""].filter(Boolean).join("・"));
   setText("#story-menu", src ? (p.menu || "") : "");
   const times = $("#story-times"); times.replaceChildren();
-  [["寝た", p.bed], ["起きた", p.wake], ["朝ごはん", p.skipped ? "" : p.bft]].forEach(([k, v]) => { if (!v) return; const s = el("span"); s.append(k + " ", el("b", null, v)); times.appendChild(s); });
+  [["寝た", p.bed], ["起きた", p.wake], ["食べた", p.skipped ? "" : p.bft]].forEach(([k, v]) => { if (!v) return; const s = el("span"); s.append(k + " ", el("b", null, v)); times.appendChild(s); });
+  const chips = $("#story-chips"); chips.replaceChildren();
+  const add = (x) => x && chips.appendChild(el("span", null, x));
+  if (p.visibility === "private") add("自分だけ");
+  if (p.photo_hidden && p.photo_path && p.visibility !== "private") add(p.author === uid ? "写真は自分だけに表示" : "写真は非公開");
+  if (!p.skipped) add(MAKER_LABEL[p.maker]);
+  if (!p.skipped) (p.balance || []).forEach(b => add(BAL_LABEL[b]));
+  add(FEEL_LABEL[p.feel]);
+  const sm = sleepMinutes(p.bed, p.wake); if (sm != null) add("睡眠 " + fmtDur(sm));
+  setText("#story-note", p.note || "");
   $("#story-react").hidden = p.visibility !== "public";
+  $("#story-edit").hidden = p.author !== uid;
+  $("#story-del").hidden = !(p.author === uid || (isAdmin() && p.visibility === "public"));
+  $("#story-del").textContent = p.author === uid ? "削除" : "管理者として削除"; $("#story-del").dataset.armed = ""; $("#story-del").disabled = false;
   syncStoryReact();
-  $("#story-bars").querySelectorAll("i").forEach((b, k) => { b.style.width = k < i ? "100%" : "0%"; });
-  cancelAnimationFrame(st.raf); st.raf = requestAnimationFrame(tickStory);
-}
-function tickStory(now) {
-  const st = storyState; if (!st) return;
-  if (st.paused) { st.t0 = now - st.elapsed; st.raf = requestAnimationFrame(tickStory); return; }
-  st.elapsed = now - st.t0;
-  const bar = $("#story-bars").querySelectorAll("i")[st.i];
-  if (bar) bar.style.width = Math.min(100, st.elapsed / STORY_MS * 100) + "%";
-  if (st.elapsed >= STORY_MS) { showStory(st.i + 1); return; }
-  st.raf = requestAnimationFrame(tickStory);
+  $("#story-bars").querySelectorAll("i").forEach((b, k) => { b.style.width = k <= i ? "100%" : "0%"; });
 }
 function syncStoryReact() {
   const p = storyState.list[storyState.i]; const set = likes[p.id] || new Set();
   const b = $("#story-react"); b.setAttribute("aria-pressed", String(set.has(uid)));
   b.querySelector("span").textContent = set.size ? `おはよう ${set.size}` : "おはよう";
 }
-function closeStory() { if (!storyState) return; cancelAnimationFrame(storyState.raf); storyState = null; $("#story").hidden = true; document.body.style.overflow = ""; renderStories(); }
+function closeStory() {
+  if (!storyState) return; storyState = null; $("#story").hidden = true; document.body.style.overflow = "";
+  // refresh the current page so seen rings and reaction counts update
+  const page = $("#days").children[dayIndex]; if (page) { page.dataset.rendered = ""; renderDayPage(dayIndex); }
+  storyDirty = false;
+}
 $("#story-close").addEventListener("click", closeStory);
 $("#story-next").addEventListener("click", () => storyState && showStory(storyState.i + 1));
 $("#story-prev").addEventListener("click", () => storyState && showStory(storyState.i - 1));
 $("#story-react").addEventListener("click", () => { if (!storyState) return; const p = storyState.list[storyState.i]; toggleLike(p, !(likes[p.id] || new Set()).has(uid)); const b = $("#story-react"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); });
-["pointerdown"].forEach(ev => $("#story-frame").addEventListener(ev, () => { if (storyState) storyState.paused = true; }));
-["pointerup", "pointercancel", "pointerleave"].forEach(ev => $("#story-frame").addEventListener(ev, () => { if (storyState) storyState.paused = false; }));
-let swipeY = null;
-$("#story-frame").addEventListener("touchstart", (e) => { swipeY = e.touches[0].clientY; }, { passive: true });
-$("#story-frame").addEventListener("touchend", (e) => { if (swipeY != null && e.changedTouches[0].clientY - swipeY > 90) closeStory(); swipeY = null; });
+$("#story-edit").addEventListener("click", () => { if (!storyState) return; const p = storyState.list[storyState.i]; closeStory(); openSheet({ date: p.date }); });
+$("#story-del").addEventListener("click", () => { if (!storyState) return; const p = storyState.list[storyState.i]; armed($("#story-del"), async () => { await deletePost(p); closeStory(); }, "本当に削除？"); });
+$("#story-frame").addEventListener("dblclick", () => { if (!storyState) return; const p = storyState.list[storyState.i]; if (p.visibility === "public" && !(likes[p.id] || new Set()).has(uid)) { toggleLike(p, true); vibrate(15); } });
+let swipeY = null, swipeX = null;
+$("#story-frame").addEventListener("touchstart", (e) => { swipeY = e.touches[0].clientY; swipeX = e.touches[0].clientX; }, { passive: true });
+$("#story-frame").addEventListener("touchend", (e) => {
+  if (swipeY == null) return;
+  const dy = e.changedTouches[0].clientY - swipeY, dx = e.changedTouches[0].clientX - swipeX;
+  if (dy > 90 && Math.abs(dx) < 60) closeStory();
+  else if (Math.abs(dx) > 60 && Math.abs(dy) < 60 && storyState) showStory(storyState.i + (dx < 0 ? 1 : -1));
+  swipeY = swipeX = null;
+});
 document.addEventListener("keydown", (e) => {
   if (storyState) { if (e.key === "Escape") closeStory(); if (e.key === "ArrowRight") showStory(storyState.i + 1); if (e.key === "ArrowLeft") showStory(storyState.i - 1); }
   else if (!$("#sheet").hidden && e.key === "Escape") closeSheet();
+  else if (currentView === "home" && $("#sheet").hidden) { if (e.key === "ArrowRight") goDay(1); if (e.key === "ArrowLeft") goDay(-1); }
 });
 
 // ---------- record sheet ----------
@@ -769,6 +840,7 @@ $("#rec-form").addEventListener("submit", async (e) => {
     store.set("asalog.last", { ...(store.get("asalog.last") || {}), bed, wake, bft: bft || "07:15", maker: row.maker });
     photoBlob = null;
     const wasEdit = !!editing;
+    pendingDay = date;
     await loadFeed();
     closeSheet(); vibrate([12, 40, 12]);
     if (currentView !== "home" && !wasEdit) show("home");

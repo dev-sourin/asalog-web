@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2b">
+<link rel="stylesheet" href="styles.css?v=2c">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -125,10 +125,13 @@
 
   <!-- home -->
   <section class="view" id="view-home">
-    <div class="stories" id="stories" aria-label="今日の朝"></div>
-    <div id="cta-slot"></div>
-    <div class="feed" id="feed"></div>
-    <div class="btn-row" style="justify-content:center"><button class="btn ghost sm" type="button" id="feed-more" hidden>もっと見る</button></div>
+    <div class="dayhead">
+      <button class="day-nav" type="button" id="day-prev" aria-label="前の日">‹</button>
+      <div class="day-title"><b id="day-label">今日</b><span id="day-count"></span></div>
+      <button class="day-nav" type="button" id="day-next" aria-label="次の日">›</button>
+    </div>
+    <div class="days" id="days" aria-label="日ごとの朝"></div>
+    <p class="hint center" id="home-hint">左右にスワイプで日付を移動。丸をタップすると、くわしく見られます。</p>
   </section>
 
   <!-- me -->
@@ -349,7 +352,14 @@
     <div class="story-bottom">
       <div class="menu" id="story-menu"></div>
       <div class="times" id="story-times"></div>
-      <div class="row"><button class="react" type="button" id="story-react"><svg class="sunicon"><use href="#i-sun"/></svg><span>おはよう</span></button></div>
+      <div class="story-chips" id="story-chips"></div>
+      <div class="story-note" id="story-note"></div>
+      <div class="row">
+        <button class="react" type="button" id="story-react"><svg class="sunicon"><use href="#i-sun"/></svg><span>おはよう</span></button>
+        <span class="spacer"></span>
+        <button class="story-act" type="button" id="story-edit" hidden>編集</button>
+        <button class="story-act danger" type="button" id="story-del" hidden>削除</button>
+      </div>
     </div>
   </div>
 </div>
@@ -381,6 +391,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=2b"></script>
+<script type="module" src="app.js?v=2c"></script>
 </body>
 </html>
