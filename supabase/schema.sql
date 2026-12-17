@@ -364,7 +364,7 @@ alter table public.posts add constraint posts_photo_owner
 
 -- ② 入力の上限（大量データの書き込みを防ぐ）
 alter table public.posts drop constraint if exists posts_tags_limit;
-alter table public.posts add constraint posts_tags_limit check (cardinality(tags) <= 30 and cardinality(balance) <= 10);
+alter table public.posts add constraint posts_tags_limit check (cardinality(tags) <= 40 and cardinality(balance) <= 10);
 alter table public.posts drop constraint if exists posts_short_fields;
 alter table public.posts add constraint posts_short_fields check (
   char_length(maker) <= 20 and char_length(feel) <= 5 and char_length(place) <= 20 and char_length(with_whom) <= 20
