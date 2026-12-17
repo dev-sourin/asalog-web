@@ -245,8 +245,14 @@ let myPrivate = { affiliation: "", university: "" };
 const AFF_LABEL = { student: "大学生", worker: "社会人", other: "その他" };
 function syncAff() { $("#j-uni-box").hidden = !$("#jaff-student").checked; if (!$("#j-uni-box").hidden && joinMode !== "edit" && !$("#j-uni").value) setTimeout(() => $("#j-uni").focus(), 50); }
 document.querySelectorAll('input[name=jaff]').forEach(r => r.addEventListener("change", syncAff));
-async function enter() {
-  setGate(null);
+let entering = null;
+function enter() {
+  if (entering) return entering;
+  entering = enterOnce().finally(() => { entering = null; });
+  return entering;
+}
+async function enterOnce() {
+  if (currentView !== "join") setGate(null);
   try {
     const [{ data: cfg }, { data: prof, error: pe }] = await Promise.all([
       sb.from("app_config").select("*").eq("id", 1).maybeSingle(),
@@ -258,7 +264,7 @@ async function enter() {
     me = prof || null;
     setText("#group-name", config.group_name || "");
     $("#nav-admin").hidden = !isAdmin();
-    if (!me) { openJoin("join"); showOnly("join"); return; }
+    if (!me) { if (!(currentView === "join" && joinMode === "join")) openJoin("join"); showOnly("join"); return; }
     await loadSurvey();
     if (await runSetup()) return;
     if (me.status !== "active") { renderWait(); show("wait"); return; }
@@ -1974,7 +1980,47 @@ function renderStepBars() {
   });
 }
 renderStepBars();
-const inAppBrowser = () => /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Bytedance|Twitter/i.test(navigator.userAgent || "");
+const inAppName = () => {
+  const ua = navigator.userAgent || "";
+  if (/Instagram/i.test(ua)) return "Instagram";
+  if (/Line\//i.test(ua)) return "LINE";
+  if (/FBAN|FBAV|FB_IAB/i.test(ua)) return "Facebook";
+  if (/TikTok|musical_ly|Bytedance/i.test(ua)) return "TikTok";
+  if (/Twitter/i.test(ua)) return "X";
+  return "";
+};
+const inAppBrowser = () => !!inAppName();
+function escapeSteps(app, os) {
+  if (os === "android") return app === "LINE" ? "右上の「︙」→「他のアプリで開く」→ Chrome を選んでください。" : "右上の「︙」→「外部ブラウザで開く」（または「Chromeで開く」）を選んでください。";
+  if (app === "Instagram") return "右上の「…」→「外部ブラウザで開く」を選んでください。";
+  if (app === "LINE") return "右下の共有ボタン（または「︙」）→「Safariで開く」を選んでください。";
+  if (app === "Facebook") return "右上の「…」→「外部ブラウザで開く」を選んでください。";
+  return "メニューから「Safariで開く」「ブラウザで開く」を選んでください。";
+}
+function renderBrowserTip() {
+  const box = $("#browser-tip"); if (!box) return;
+  const app = inAppName(), os = detectOS(), ua = navigator.userAgent || "";
+  const iosOther = os === "ios" && /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  box.hidden = isStandalone() || (!app && !iosOther);
+  if (box.hidden) return;
+  const browser = os === "android" ? "Chrome" : "Safari";
+  box.classList.toggle("soft", !app);
+  setText("#bt-title", app ? `いま ${app} の中で開いています` : "iPhoneでは Safari がおすすめです");
+  setText("#bt-text", app
+    ? `登録の前に ${browser} で開き直してください。${browser} から登録すると、そのままホーム画面に追加して、毎朝の通知も受け取れます。`
+    : "Safari で開くと、ホーム画面への追加と毎朝の通知がスムーズです。");
+  setText("#bt-steps", app ? escapeSteps(app, os) : "下のボタンでリンクをコピーして、Safari に貼り付けて開いてください。");
+  $("#bt-chrome").hidden = !(app && os === "android");
+}
+$("#bt-copy").addEventListener("click", async () => {
+  const url = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(url); toast("リンクをコピーしました。Safari（Chrome）に貼り付けて開いてください"); }
+  catch { prompt("このリンクをコピーして、Safari（Chrome）で開いてください", url); }
+});
+$("#bt-chrome").addEventListener("click", () => {
+  location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
+});
+renderBrowserTip();
 let pushKey;
 async function pushKeyReady() { if (pushKey === undefined) { try { const { data } = await sb.rpc("push_public_key"); pushKey = data || null; } catch { pushKey = null; } } return !!pushKey; }
 async function nextSetupStep() {
@@ -2013,9 +2059,7 @@ async function openSetupApp(from) {
   (detectOS() === "android" ? $("#app-android") : $("#app-ios")).checked = true;
   const inapp = inAppBrowser();
   $("#inapp").hidden = !inapp;
-  if (inapp) setText("#inapp-text", detectOS() === "android"
-    ? "このままでは追加できません。右上のメニュー（︙）から「ブラウザで開く」「Chromeで開く」を選んでください。"
-    : "このままでは追加できません。右上（または右下）のメニューから「Safariで開く」「外部ブラウザで開く」を選んでください。");
+  if (inapp) { setText("#inapp-title", `いま ${inAppName()} の中で開いています`); setText("#inapp-text", "このままでは追加できません。" + escapeSteps(inAppName(), detectOS())); }
   $("#app-main").hidden = false; $("#app-next").hidden = true;
   $("#view-setup-app .steps").hidden = from !== "flow";
   setText("#app-later", from === "flow" ? "あとで（このままブラウザで使う）" : "閉じる");

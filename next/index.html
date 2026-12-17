@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=flow1">
+<link rel="stylesheet" href="styles.css?v=flow2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -65,6 +65,12 @@
         <div class="feature"><svg><use href="#i-camera"/></svg><b>撮って1タップ</b>入力はあとからでもOK</div>
         <div class="feature"><svg><use href="#i-sun"/></svg><b>仲間の朝</b>おはようを送り合う</div>
         <div class="feature"><svg><use href="#i-sparkle"/></svg><b>あさタイプ</b>8タイプで診断</div>
+      </div>
+      <div class="browser-tip" id="browser-tip" hidden>
+        <b id="bt-title"></b>
+        <span id="bt-text"></span>
+        <span class="bt-steps" id="bt-steps"></span>
+        <div class="btn-row"><button class="btn sm" type="button" id="bt-chrome" hidden>Chromeで開く</button><button class="btn ghost sm" type="button" id="bt-copy">リンクをコピーする</button></div>
       </div>
       <form class="card" id="auth-form" novalidate>
         <div class="seg" role="radiogroup" aria-label="ログインか新規登録か">
@@ -124,7 +130,7 @@
           <li>人の顔や住所などが写らないようにしてください。</li>
           <li>ルールに合わない投稿は、管理者が削除することがあります。</li>
         </ul>
-        <label class="check"><input type="checkbox" id="j-agree"> ルールに同意する</label>
+        <label class="check agree" for="j-agree"><input type="checkbox" id="j-agree"><span>ルールに同意する</span></label>
       </div>
       <button class="btn yolk block" id="j-submit" type="submit">はじめる</button>
       <button class="btn ghost block" id="j-cancel" type="button" hidden>変更せずに戻る</button>
@@ -620,6 +626,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=flow1"></script>
+<script type="module" src="app.js?v=flow2"></script>
 </body>
 </html>
