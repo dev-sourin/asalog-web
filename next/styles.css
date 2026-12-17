@@ -441,3 +441,126 @@ details.more summary span small.filled{color:var(--ink);font-weight:700}
 .big-wrap{display:flex;flex-direction:column;align-items:center;gap:18px}
 .big-emoji{font-size:120px;line-height:1;filter:drop-shadow(0 6px 16px rgba(0,0,0,.25))}
 .album-emoji{position:absolute;inset:0;display:grid;place-items:center;font-size:40px}
+
+/* =====================================================================
+   v3 visual refresh — bright, vivid, airy.
+   Sunrise gradient (amber → coral → pink) as the brand, sky blue + violet as supporting hues.
+   ===================================================================== */
+:root{
+  --bg:#FFF8F3;
+  --surface:#FFFFFF;
+  --surface-2:#FFF3EC;
+  --ink:#1B1530;
+  --muted:#7B7391;
+  --line:#F1E4DC;
+  --night:#5B5BF6;
+  --night-soft:#ECEBFF;
+  --yolk:#FF7A3D;
+  --yolk-2:#FFB020;
+  --yolk-soft:#FFEDE3;
+  --pink:#FF3D7F;
+  --sky:#2EA8FF;
+  --mint:#18C29C;
+  --danger:#F0384B;
+  --brand:linear-gradient(120deg,#FFB020 0%,#FF6A3D 50%,#FF3D7F 100%);
+  --brand-soft:linear-gradient(120deg,#FFF1D6 0%,#FFE3D8 50%,#FFE0EC 100%);
+  --shadow:0 1px 2px rgba(60,30,80,.05),0 10px 30px rgba(255,106,61,.10);
+  --radius:24px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#120E1F; --surface:#1C1730; --surface-2:#251E3C; --ink:#F6F2FF; --muted:#A69DC2; --line:#2F2748;
+    --night:#8C8CFF; --night-soft:#29244A; --yolk:#FF8A50; --yolk-2:#FFC043; --yolk-soft:#3A2430; --pink:#FF5C94; --danger:#FF6B78;
+    --brand-soft:linear-gradient(120deg,#3B2A1C,#3A2230,#3A1F35);
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#120E1F; --surface:#1C1730; --surface-2:#251E3C; --ink:#F6F2FF; --muted:#A69DC2; --line:#2F2748;
+  --night:#8C8CFF; --night-soft:#29244A; --yolk:#FF8A50; --yolk-2:#FFC043; --yolk-soft:#3A2430; --pink:#FF5C94; --danger:#FF6B78;
+  --brand-soft:linear-gradient(120deg,#3B2A1C,#3A2230,#3A1F35);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.3);
+}
+/* soft color glow behind everything */
+body{background:
+  radial-gradient(60% 40% at 0% 0%,rgba(255,176,32,.16),transparent 70%),
+  radial-gradient(50% 35% at 100% 8%,rgba(255,61,127,.12),transparent 70%),
+  radial-gradient(60% 40% at 50% 100%,rgba(46,168,255,.10),transparent 70%),
+  var(--bg);background-attachment:fixed}
+.logo{gap:10px;font-size:23px;letter-spacing:.01em}
+.logo .sun{width:32px;height:32px;filter:drop-shadow(0 4px 10px rgba(255,106,61,.35))}
+.logo b{background:var(--brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+.topbar{background:color-mix(in srgb,var(--bg) 78%,transparent)}
+
+/* primary buttons: sunrise gradient */
+.btn.yolk,.nav .plus{background:var(--brand);color:#fff}
+.btn.yolk{box-shadow:0 8px 20px rgba(255,90,80,.28)}
+.nav .plus{box-shadow:0 10px 24px rgba(255,80,90,.45);border-radius:20px;width:58px;height:58px}
+.btn{border-radius:16px}
+.btn.ghost{background:var(--surface);border-color:var(--line)}
+.file-btn{background:var(--brand);color:#fff}
+.file-btn.ghost{background:var(--surface);color:var(--ink)}
+
+/* nav: filled icon + gradient label when active */
+.nav-inner{border-radius:28px;border-color:color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 12px 34px rgba(60,30,80,.12)}
+.nav button svg.on{display:none}
+.nav button[aria-current="page"] svg.on{display:block}
+.nav button[aria-current="page"] svg.off{display:none}
+.nav button[aria-current="page"]{color:var(--yolk)}
+.nav button svg{width:25px;height:25px}
+
+/* day header */
+.day-title b{font-size:22px}
+.day-nav{border:0;background:var(--surface);box-shadow:var(--shadow);color:var(--ink)}
+.field-area{background:
+  radial-gradient(40% 35% at 20% 25%,rgba(255,176,32,.18),transparent 70%),
+  radial-gradient(40% 35% at 80% 30%,rgba(255,61,127,.14),transparent 70%),
+  radial-gradient(45% 40% at 50% 85%,rgba(46,168,255,.14),transparent 70%),
+  color-mix(in srgb,var(--surface) 70%,transparent);
+  border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+
+/* bubbles */
+.bub{border:0;padding:0;box-shadow:0 10px 26px rgba(60,30,80,.16)}
+.bubble.unseen .bub,.bubble.mine .bub{padding:3px;background:var(--brand);box-shadow:0 10px 26px rgba(255,80,90,.25)}
+.bubble.mine .bub{background:linear-gradient(120deg,var(--sky),var(--night))}
+.bubble.unseen .bub > *,.bubble.mine .bub > *{border-radius:50%;border:3px solid var(--surface);overflow:hidden}
+.bubble.unseen .bub img,.bubble.mine .bub img{width:100%;height:100%}
+.bub-name{color:var(--ink);font-weight:800;background:color-mix(in srgb,var(--surface) 85%,transparent);box-shadow:0 2px 8px rgba(60,30,80,.08);padding:1px 8px}
+.bub-react{background:var(--brand);color:#fff;right:2px;bottom:18px;border:2px solid var(--surface)}
+.bubble.add .bub{background:var(--surface);border:2px dashed color-mix(in srgb,var(--yolk) 55%,transparent);box-shadow:none;padding:0}
+.bubble.add .bub svg{color:var(--yolk)}
+
+/* choice tiles & chips */
+.choice{border:1.5px solid transparent;background:var(--surface-2);transition:transform .12s,background .12s}
+.choice:active{transform:scale(.96)}
+.choice[aria-pressed="true"]{background:var(--brand-soft);border-color:var(--yolk);box-shadow:0 4px 12px rgba(255,106,61,.18)}
+.chip[aria-pressed="true"]{background:var(--brand);border-color:transparent;color:#fff}
+.seg{background:var(--surface-2);border-color:transparent}
+.seg input:checked + label{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px rgba(60,30,80,.10)}
+.qcard,.card,.more-btn,details.more{border-color:color-mix(in srgb,var(--line) 80%,transparent)}
+.card{box-shadow:var(--shadow)}
+.fav-chip{background:var(--brand-soft);border-color:transparent}
+.fav-chip[aria-pressed="true"]{border-color:var(--yolk);box-shadow:0 4px 12px rgba(255,106,61,.2)}
+.shot{border-color:color-mix(in srgb,var(--yolk) 45%,transparent);background:var(--brand-soft)}
+
+/* story viewer button */
+.story .react[aria-pressed="true"]{background:var(--brand);color:#fff}
+.react[aria-pressed="true"]{background:var(--brand-soft);color:var(--pink)}
+
+/* landing hero: brighter dawn */
+.hero{background:linear-gradient(170deg,#6D5BFF 0%,#B05CFF 30%,#FF6A8A 62%,#FFB347 100%)}
+.hero .orb{background:radial-gradient(circle,#FFF6D8 0%,#FFD073 50%,rgba(255,208,115,0) 72%)}
+.feature svg{color:var(--yolk)}
+
+/* stats & misc */
+.stat{border:0;box-shadow:var(--shadow)}
+.stat .v{background:var(--brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+.track .seg-bar{background:linear-gradient(90deg,var(--night),var(--sky))}
+.track .bf{background:var(--yolk-2)}
+.pill.type{background:var(--brand);color:#fff}
+.toast{background:var(--ink);color:var(--bg);box-shadow:0 10px 30px rgba(60,30,80,.25)}
+.badge.owner{background:var(--night-soft);color:var(--night)}
+.link-btn{color:var(--pink)}
+.empty{border-color:color-mix(in srgb,var(--line) 80%,transparent)}
+.topbar{background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 94%,transparent) 55%,color-mix(in srgb,var(--bg) 0%,transparent));backdrop-filter:none;-webkit-backdrop-filter:none;margin:0 -16px;padding-left:16px;padding-right:16px}
+.fav-chip.add{flex-direction:row;align-items:center;max-width:none;white-space:nowrap;padding:10px 14px}

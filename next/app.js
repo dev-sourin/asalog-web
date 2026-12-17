@@ -57,14 +57,14 @@ const STATUS_LABEL = { active: "参加中", pending: "承認待ち", blocked: "�
 
 // ---------- あさタイプ ----------
 const TYPES = {
-  EFS: { name: "朝日の料理長", desc: "早起きして、しっかり朝ごはん。起きる時間も毎日ほぼ同じ。朝をいちばん上手に使いこなす、安定感ナンバーワンのタイプ。", tip: "いつもの朝ごはんに、季節の食材を一品足してみると、毎朝がもっと楽しくなります。", grad: ["#F59E0B", "#EA580C"] },
-  EFW: { name: "気まぐれ朝市", desc: "早起きで、朝ごはんもしっかり。でも起きる時間はその日の気分しだい。朝の時間を自由に楽しむタイプ。", tip: "起きる時間を前後30分にそろえると、朝ごはんの準備がもっとラクになります。", grad: ["#F97316", "#DB2777"] },
-  ELS: { name: "始発のひと口", desc: "早起きで、毎日きっちり同じリズム。朝ごはんは軽めにさっと済ませる、身軽な朝のプロ。", tip: "果物やヨーグルトを1つ足すだけで、軽めの朝でも満足感が上がります。", grad: ["#0EA5E9", "#6366F1"] },
-  ELW: { name: "朝さんぽ派", desc: "早起きだけど、朝の過ごし方は気まま。朝ごはんは軽めに、身軽に一日を始める自由人。", tip: "前の晩に「明日の朝ごはん」を1つ決めておくと、朝に迷いません。", grad: ["#14B8A6", "#0EA5E9"] },
-  NFS: { name: "ブランチ職人", desc: "夜はゆっくり。朝ごはんは遅めでも、しっかり。毎日同じリズムを守る、こだわりの職人肌。", tip: "起きてすぐ窓辺で光を浴びると、朝のスタートがもっとスムーズになります。", grad: ["#7C3AED", "#DB2777"] },
-  NFW: { name: "週末ホテル朝食", desc: "夜型で、起きる時間は日によっていろいろ。でも食べる朝は、しっかり豪華。朝ごはんを楽しむ天才。", tip: "平日も「ちょっと豪華」な一品を入れると、毎朝が楽しみになります。", grad: ["#9333EA", "#F97316"] },
-  NLS: { name: "月夜のミニマリスト", desc: "夜型で、リズムはきっちり。朝ごはんはシンプルに。自分のペースを大切にするタイプ。", tip: "起きたらまず水かお茶を一杯。小さな習慣から朝ごはんが始まります。", grad: ["#1E3A8A", "#6366F1"] },
-  NLW: { name: "ねぼすけ自由人", desc: "夜型で、朝はのんびり気まま。朝ごはんは軽めが定番。マイペースが何よりの強み。", tip: "まずは「撮るだけ」でOK。毎朝の記録を続けると、自分のリズムが見えてきます。", grad: ["#334155", "#7C3AED"] },
+  EFS: { name: "朝日の料理長", desc: "早起きして、しっかり朝ごはん。起きる時間も毎日ほぼ同じ。朝をいちばん上手に使いこなす、安定感ナンバーワンのタイプ。", tip: "いつもの朝ごはんに、季節の食材を一品足してみると、毎朝がもっと楽しくなります。", grad: ["#FFB020", "#FF5A3D"] },
+  EFW: { name: "気まぐれ朝市", desc: "早起きで、朝ごはんもしっかり。でも起きる時間はその日の気分しだい。朝の時間を自由に楽しむタイプ。", tip: "起きる時間を前後30分にそろえると、朝ごはんの準備がもっとラクになります。", grad: ["#FF8A3D", "#FF3D7F"] },
+  ELS: { name: "始発のひと口", desc: "早起きで、毎日きっちり同じリズム。朝ごはんは軽めにさっと済ませる、身軽な朝のプロ。", tip: "果物やヨーグルトを1つ足すだけで、軽めの朝でも満足感が上がります。", grad: ["#2EA8FF", "#6C63FF"] },
+  ELW: { name: "朝さんぽ派", desc: "早起きだけど、朝の過ごし方は気まま。朝ごはんは軽めに、身軽に一日を始める自由人。", tip: "前の晩に「明日の朝ごはん」を1つ決めておくと、朝に迷いません。", grad: ["#18C29C", "#2EA8FF"] },
+  NFS: { name: "ブランチ職人", desc: "夜はゆっくり。朝ごはんは遅めでも、しっかり。毎日同じリズムを守る、こだわりの職人肌。", tip: "起きてすぐ窓辺で光を浴びると、朝のスタートがもっとスムーズになります。", grad: ["#8B5CF6", "#FF3D7F"] },
+  NFW: { name: "週末ホテル朝食", desc: "夜型で、起きる時間は日によっていろいろ。でも食べる朝は、しっかり豪華。朝ごはんを楽しむ天才。", tip: "平日も「ちょっと豪華」な一品を入れると、毎朝が楽しみになります。", grad: ["#A855F7", "#FF8A3D"] },
+  NLS: { name: "月夜のミニマリスト", desc: "夜型で、リズムはきっちり。朝ごはんはシンプルに。自分のペースを大切にするタイプ。", tip: "起きたらまず水かお茶を一杯。小さな習慣から朝ごはんが始まります。", grad: ["#4F46E5", "#8B5CF6"] },
+  NLW: { name: "ねぼすけ自由人", desc: "夜型で、朝はのんびり気まま。朝ごはんは軽めが定番。マイペースが何よりの強み。", tip: "まずは「撮るだけ」でOK。毎朝の記録を続けると、自分のリズムが見えてきます。", grad: ["#6366F1", "#C084FC"] },
 };
 const AXES = [
   { key: "E", pos: "朝型", neg: "夜型", posCode: "E", negCode: "N" },
@@ -99,7 +99,7 @@ function computeType(list) {
   const code = (e >= 0 ? "E" : "N") + (f >= 0 ? "F" : "L") + (sv >= 0 ? "S" : "W");
   return { ready: true, code, n: recent.length, axes: { E: e, F: f, S: sv }, avg, ratio, sd };
 }
-const typeGrad = (code) => { const t = TYPES[code]; return t ? `linear-gradient(140deg, ${t.grad[0]}, ${t.grad[1]})` : "var(--ink)"; };
+const typeGrad = (code) => { const t = TYPES[code]; return t ? `linear-gradient(140deg, ${t.grad[0]}, ${t.grad[1]})` : "var(--brand)"; };
 
 // ---------- simple choice groups (record details) ----------
 const MAKER_CHOICES = [["self", "自分", "🧑‍🍳"], ["family", "家族・同居人", "🏠"], ["shop", "お店・外食", "🍽️"], ["bought", "買ったもの", "🛒"]];
@@ -410,8 +410,9 @@ function armed(b, fn, label = "もう一度押すと実行") {
 const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => "rgb(" + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * t)).join(",") + ")";
 function textBg(p) {
-  const w = toMin(p && p.wake); const t = w == null ? 0.5 : clamp((w - 5 * 60) / 240, 0, 1);
-  return `linear-gradient(160deg, ${mix("#FFB547", "#7C5CE0", t)} 0%, ${mix("#F0643A", "#2B3A8F", t)} 100%)`;
+  // bright pastel-vivid skies: early = peach→pink, late = sky→violet
+  const w = morningMin(p || {}); const t = w == null ? 0.5 : clamp((w - 5 * 60) / 240, 0, 1);
+  return `linear-gradient(150deg, ${mix("#FFD27A", "#8FD3FF", t)} 0%, ${mix("#FF8FA3", "#A78BFA", t)} 100%)`;
 }
 
 function reactButton(p, small) {
@@ -939,7 +940,7 @@ function renderTypeCard() {
   const t = myType || computeType(myPosts);
   const c = el("div", "type-card");
   if (!t.ready) {
-    c.style.background = "linear-gradient(140deg,#334155,#6366F1)";
+    c.style.background = "linear-gradient(140deg,#FF8A3D,#FF3D7F 55%,#8B5CF6)";
     c.append(el("div", "kicker", "あさタイプ診断"), el("h2", null, `あと${Math.max(1, t.need - t.have)}日記録すると、あなたのタイプがわかります`));
     const pr = el("div", "type-progress"); const i = el("i"); i.style.width = (t.have / t.need * 100) + "%"; pr.appendChild(i); c.appendChild(pr);
     c.appendChild(el("p", null, "朝ごはんの記録（食べたもの・時間）から、朝型/夜型、しっかり/軽め、きっちり/ゆらぎの3つの軸で8タイプに分けます。"));
