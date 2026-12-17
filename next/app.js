@@ -110,7 +110,7 @@ function choiceGroup(box, options, multi, onChange) {
   options.forEach(([v, l, emo]) => {
     const b = el("button", "choice"); b.type = "button"; b.dataset.v = v; b.setAttribute("aria-pressed", "false");
     b.append(el("span", "emo", emo), el("span", null, l));
-    b.addEventListener("click", () => { if (multi) { sel.has(v) ? sel.delete(v) : sel.add(v); } else { const had = sel.has(v); sel.clear(); if (!had) sel.add(v); } sync(); vibrate(8); onChange && onChange(); });
+    b.addEventListener("click", () => { if (multi) { sel.has(v) ? sel.delete(v) : sel.add(v); } else { const had = sel.has(v); sel.clear(); if (!had) sel.add(v); } sync(); vibrate(8); onChange && onChange(v, sel.has(v)); });
     box.appendChild(b);
   });
   function sync() { box.querySelectorAll(".choice").forEach(b => b.setAttribute("aria-pressed", String(sel.has(b.dataset.v)))); }
@@ -127,10 +127,18 @@ const FOODS = [
   ["ごはん", "🍚", "staple"], ["パン", "🍞", "staple"], ["おにぎり", "🍙", "staple"], ["シリアル", "🥣", "staple"],
   ["卵", "🍳", "main"], ["納豆", "🫘", "main"], ["魚", "🐟", "main"], ["ハム", "🥓", "main"],
   ["サラダ", "🥗", "side"], ["みそ汁", "🍲", "soup"], ["ヨーグルト", "🍨", "dairy"], ["フルーツ", "🍎", "fruit"],
-  ["牛乳", "🥛", "dairy"], ["コーヒー", "☕", ""], ["麺", "🍜", "staple"], ["その他", "✏️", ""],
+  ["牛乳", "🥛", "dairy"], ["コーヒー", "☕", ""], ["なし", "🚫", ""], ["その他", "✏️", ""],
 ];
-const FOOD_NAMES = FOODS.map(f => f[0]).filter(n => n !== "その他");
-G.food = choiceGroup($("#g-food"), FOODS.map(([n, e]) => [n, n, e]), true, () => { $("#menu-other").hidden = !G.food.get().includes("その他"); if (!$("#menu-other").hidden) $("#menu-other").focus(); });
+const NONE = "なし";
+const FOOD_NAMES = FOODS.map(f => f[0]).filter(n => n !== "その他" && n !== NONE);
+// "なし" (didn't eat) can't be combined with anything else
+G.food = choiceGroup($("#g-food"), FOODS.map(([n, e]) => [n, n, e]), true, (v, on) => {
+  if (v === NONE && on) G.food.set([NONE]);
+  else if (on && G.food.get().includes(NONE)) G.food.set(G.food.get().filter(x => x !== NONE));
+  skipped = G.food.get().includes(NONE);
+  $("#menu-other").hidden = !G.food.get().includes("その他"); if (v === "その他" && on) $("#menu-other").focus();
+  syncForm();
+});
 const balanceOf = (items) => [...new Set(items.map(n => (FOODS.find(f => f[0] === n) || [])[2]).filter(Boolean))];
 MAKER_LABEL.family = "家族・同居人がつくった";
 
@@ -510,7 +518,7 @@ const MEAL_EMOJI = [
   [/牛乳|ミルク|豆乳/, "🥛"], [/コーヒー|珈琲|カフェ|ラテ/, "☕"], [/紅茶|お茶|緑茶|ほうじ茶|麦茶/, "🍵"], [/ジュース/, "🧃"], [/スムージー|プロテイン/, "🥤"],
 ];
 function mealEmoji(p) {
-  if (p.skipped) return "😪";
+  if (p.skipped) return "🚫";
   const text = [p.menu || "", ...(p.tags || [])].join(" ");
   for (const [re, e] of MEAL_EMOJI) if (re.test(text)) return e;
   return "🍽️";
@@ -768,16 +776,13 @@ $("#sleep-clear").addEventListener("click", () => { $("#bed").value = ""; $("#wa
 const hasPhotoNow = () => !!(photoBlob || (editing && editing.photo_path && !photoRemoved));
 function syncForm() {
   const priv = $("#vis-private").checked;
-  $("#shot").hidden = skipped; $("#menu-field").hidden = skipped;
-  $("#skipped-note").hidden = !skipped; $("#skip-btn").hidden = skipped;
+  $("#shot").hidden = skipped;
   $("#photo-vis-row").hidden = skipped || priv || !hasPhotoNow();
   $("#private-hint").hidden = !priv;
   $("#g-maker").closest(".qcard").hidden = skipped;
   updateCalc(); updateDetailSummary();
 }
 document.querySelectorAll('input[name="vis"]').forEach(r => r.addEventListener("change", syncForm));
-$("#skip-btn").addEventListener("click", () => { skipped = true; syncForm(); });
-$("#unskip").addEventListener("click", () => { skipped = false; syncForm(); });
 function updateDetailSummary() {
   const parts = [];
   if (!skipped && G.maker.get()) parts.push(MAKER_CHOICES.find(c => c[0] === G.maker.get())[1]);
@@ -838,7 +843,8 @@ function loadOwnForDate() {
     $("#bed").value = p.bed || ""; $("#wake").value = p.wake || ""; $("#bft").value = p.bft || ""; $("#note").value = p.note || "";
     const picked = (p.tags || []).filter(t => FOOD_NAMES.includes(t));
     const rest = (p.menu || "").split(/[、,，]\s*/).map(x => x.trim()).filter(x => x && !picked.includes(x)).join("、");
-    G.food.set(rest ? [...picked, "その他"] : picked); $("#menu-other").value = rest; $("#menu-other").hidden = !rest;
+    if (p.skipped) { G.food.set([NONE]); $("#menu-other").value = ""; $("#menu-other").hidden = true; }
+    else { G.food.set(rest ? [...picked, "その他"] : picked); $("#menu-other").value = rest; $("#menu-other").hidden = !rest; }
     $("#sleep-box").open = !!(p.bed || p.wake);
     G.maker.set(p.maker === "partner" || p.maker === "mate" ? "family" : p.maker); G.feel.set(p.feel === "5" ? "4" : p.feel === "1" ? "2" : p.feel);
     setPreview(photoSrc(p));
@@ -872,6 +878,7 @@ $("#rec-form").addEventListener("submit", async (e) => {
   const vis = $("#vis-private").checked ? "private" : "public";
   const date = $("#date").value, bed = normTime($("#bed").value), wake = normTime($("#wake").value);
   const bft = skipped ? "" : normTime($("#bft").value);
+  skipped = G.food.get().includes(NONE);
   const foods = skipped ? [] : G.food.get().filter(f => f !== "その他");
   const other = skipped || !G.food.get().includes("その他") ? "" : $("#menu-other").value.trim();
   const menu = [...foods, ...(other ? [other] : [])].join("、").slice(0, 80);
@@ -1090,6 +1097,7 @@ function applyFavorite(f, btn) {
   G.food.set(f.other ? [...foods, "その他"] : foods);
   $("#menu-other").value = f.other || ""; $("#menu-other").hidden = !f.other;
   if (f.maker) G.maker.set(f.maker);
+  skipped = false; syncForm();
   document.querySelectorAll("#fav-row .fav-chip").forEach(c => c.setAttribute("aria-pressed", String(c === btn)));
   vibrate(10); syncFavSave(); updateDetailSummary();
 }
@@ -1098,8 +1106,8 @@ function currentSelection() {
   return { foods: sel.filter(x => x !== "その他"), other: sel.includes("その他") ? $("#menu-other").value.trim() : "", maker: G.maker.get() };
 }
 function syncFavSave() {
-  const c = currentSelection();
-  const has = c.foods.length || c.other;
+  const c = currentSelection(); c.foods = c.foods.filter(x => x !== NONE);
+  const has = !skipped && (c.foods.length || c.other);
   const same = favorites.some(f => (f.foods || []).join() === c.foods.join() && (f.other || "") === c.other);
   $("#fav-save-current").hidden = !favAvailable || !has || same || favorites.length >= 12;
 }
@@ -1120,7 +1128,7 @@ function renderFavList() {
   $("#fav-add").disabled = favorites.length >= 12;
 }
 const FG = {
-  food: choiceGroup($("#fav-food"), FOODS.map(([n, e]) => [n, n, e]), true, () => { $("#fav-other").hidden = !FG.food.get().includes("その他"); }),
+  food: choiceGroup($("#fav-food"), FOODS.filter(f => f[0] !== NONE).map(([n, e]) => [n, n, e]), true, () => { $("#fav-other").hidden = !FG.food.get().includes("その他"); }),
   maker: choiceGroup($("#fav-maker"), MAKER_CHOICES, false),
 };
 let favEditing = null, favReturnToSheet = false;

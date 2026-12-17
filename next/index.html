@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2f">
+<link rel="stylesheet" href="styles.css?v=2g">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -299,7 +299,6 @@
         <input type="text" id="menu-other" maxlength="60" placeholder="その他に食べたもの（例：フレンチトースト）" aria-label="その他に食べたもの" hidden>
         <button class="link-inline center" type="button" id="fav-save-current" hidden>この組み合わせを「いつもの」に登録</button>
       </div>
-      <div class="skipped-note" id="skipped-note" hidden>今日は朝ごはんなし、として記録します。<button class="link-inline" type="button" id="unskip">取り消す</button></div>
 
       <details class="more" id="sleep-box">
         <summary><span><b>睡眠も記録する</b><small id="sleep-summary">寝た時間・起きた時間（任意）</small></span></summary>
@@ -326,7 +325,6 @@
       <button class="more-btn" type="button" id="to-detail">
         <span><b>くわしく書く</b><small id="detail-summary">作った人・目覚め・ひとこと（任意）</small></span><span class="chev">›</span>
       </button>
-      <button class="link-inline center" type="button" id="skip-btn">今日は朝ごはんを食べなかった</button>
     </div>
 
     <!-- page 2: details (3 questions) -->
@@ -431,6 +429,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=2f"></script>
+<script type="module" src="app.js?v=2g"></script>
 </body>
 </html>
