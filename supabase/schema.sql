@@ -374,3 +374,31 @@ alter table public.surveys add constraint surveys_answers_size check (pg_column_
 alter table public.favorites drop constraint if exists favorites_maker_len;
 alter table public.favorites add constraint favorites_maker_len check (char_length(maker) <= 20);
 
+-- ---------- 所属（本人と管理者だけ・migration 007） ----------
+create table if not exists public.profile_private (
+  user_id      uuid primary key default auth.uid() references public.profiles (id) on delete cascade,
+  affiliation  text not null default '' check (affiliation in ('', 'student', 'worker', 'other')),
+  university   text not null default '' check (char_length(university) <= 60),
+  updated_at   timestamptz not null default now()
+);
+
+create or replace function public.profile_private_before_write()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  new.user_id := auth.uid();
+  if new.affiliation <> 'student' then new.university := ''; end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists profile_private_before_write on public.profile_private;
+create trigger profile_private_before_write before insert or update on public.profile_private
+  for each row execute function public.profile_private_before_write();
+
+-- 本人は読み書き、管理者は読むだけ。ほかのメンバーには見えない
+alter table public.profile_private enable row level security;
+drop policy if exists "profile_private own" on public.profile_private;
+create policy "profile_private own" on public.profile_private for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "profile_private admin read" on public.profile_private;
+create policy "profile_private admin read" on public.profile_private for select to authenticated
+  using (public.is_admin(auth.uid()));

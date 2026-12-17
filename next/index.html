@@ -98,6 +98,17 @@
         <div class="profile"><div class="avatar lg" id="j-preview">?</div><div style="flex:1" class="field"><label for="j-nick">ニックネーム（20字まで）</label><input type="text" id="j-nick" maxlength="20" placeholder="例：あさこ" autocomplete="nickname"></div></div>
         <div class="field"><span class="lbl">アイコンの色</span><div class="swatches" id="j-colors" role="group" aria-label="アイコンの色"></div></div>
         <div class="field"><label for="j-bio">ひとこと紹介（任意）</label><input type="text" id="j-bio" maxlength="60" placeholder="例：朝はパン派。早起き練習中"></div>
+        <div class="field" id="j-aff-box">
+          <span class="lbl">いまの立場（任意）</span>
+          <div class="seg" role="radiogroup" aria-label="いまの立場">
+            <input type="radio" name="jaff" id="jaff-student" value="student"><label for="jaff-student">大学生</label>
+            <input type="radio" name="jaff" id="jaff-worker" value="worker"><label for="jaff-worker">社会人</label>
+            <input type="radio" name="jaff" id="jaff-other" value="other"><label for="jaff-other">その他</label>
+            <input type="radio" name="jaff" id="jaff-none" value="" checked><label for="jaff-none">答えない</label>
+          </div>
+          <div id="j-uni-box" hidden style="margin-top:8px"><label for="j-uni">大学名（任意）</label><input type="text" id="j-uni" maxlength="60" placeholder="例：〇〇大学" autocomplete="organization"></div>
+          <p class="hint" style="margin:6px 0 0">運営だけが見られます。ほかのメンバーには表示されません。</p>
+        </div>
       </div>
       <div hidden><input type="radio" name="jvis" id="jvis-public" value="public" checked><input type="radio" name="jvis" id="jvis-private" value="private"><input type="checkbox" id="j-hide"></div>
       <div class="card" id="j-rules-block">
@@ -266,6 +277,7 @@
     <div class="card">
       <h2>データ管理</h2>
       <div class="kv"><div><b id="a-posts">0</b><span>公開の記録</span></div><div><b id="a-private">0</b><span>自分だけ</span></div><div><b id="a-members-n">0</b><span>登録者</span></div></div>
+      <p class="hint" id="a-aff" style="margin:8px 0 0"></p>
       <div class="btn-row"><button class="btn ghost sm" type="button" id="a-json">全データ（JSON）</button><button class="btn ghost sm" type="button" id="a-csv">全員の記録（CSV）</button></div>
       <p class="hint">書き出しには「自分だけ」を含む全員の記録（写真以外）とプロフィールが入ります。メールアドレスとパスワードは含まれません。</p>
     </div>
@@ -453,6 +465,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=sec1"></script>
+<script type="module" src="app.js?v=aff1"></script>
 </body>
 </html>

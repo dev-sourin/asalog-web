@@ -240,6 +240,10 @@ async function boot() {
   enter();
 }
 
+let myPrivate = { affiliation: "", university: "" };
+const AFF_LABEL = { student: "大学生", worker: "社会人", other: "その他" };
+function syncAff() { $("#j-uni-box").hidden = !$("#jaff-student").checked; }
+document.querySelectorAll('input[name=jaff]').forEach(r => r.addEventListener("change", syncAff));
 async function enter() {
   setGate(null);
   try {
@@ -247,6 +251,7 @@ async function enter() {
       sb.from("app_config").select("*").eq("id", 1).maybeSingle(),
       sb.from("profiles").select("*").eq("id", uid).maybeSingle(),
     ]);
+    { const { data: pv } = await sb.from("profile_private").select("affiliation,university").eq("user_id", uid).maybeSingle(); myPrivate = pv || { affiliation: "", university: "" }; }
     if (pe) throw pe;
     if (cfg) config = cfg;
     me = prof || null;
@@ -342,6 +347,8 @@ function openJoin(mode) {
   joinColor = COLORS.includes(m.color) ? m.color : COLORS[Math.floor(Math.random() * COLORS.length)]; syncSwatch();
   (m.default_vis === "private" ? $("#jvis-private") : $("#jvis-public")).checked = true;
   $("#j-hide").checked = !!m.default_hide_photo;
+  ($("#jaff-" + (myPrivate.affiliation || "none")) || $("#jaff-none")).checked = true;
+  $("#j-uni").value = myPrivate.university || ""; syncAff();
   $("#j-rules-block").hidden = mode === "edit"; $("#j-agree").checked = mode === "edit";
   setText("#j-submit", mode === "edit" ? "保存する" : "はじめる");
   $("#j-cancel").hidden = mode !== "edit";
@@ -362,6 +369,13 @@ $("#join-form").addEventListener("submit", async (e) => {
   try {
     const { error } = me ? await sb.from("profiles").update(row).eq("id", uid) : await sb.from("profiles").insert({ id: uid, ...row });
     if (error) throw error;
+    const aff = (document.querySelector("input[name=jaff]:checked") || {}).value || "";
+    const priv = { affiliation: aff, university: aff === "student" ? $("#j-uni").value.trim() : "" };
+    if (priv.affiliation !== (myPrivate.affiliation || "") || priv.university !== (myPrivate.university || "")) {
+      const { error: pe2 } = await sb.from("profile_private").upsert({ user_id: uid, ...priv }, { onConflict: "user_id" });
+      if (pe2) throw pe2;
+      myPrivate = priv;
+    }
     store.set("asalog.last", { ...(store.get("asalog.last") || {}), vis: row.default_vis, hidePhoto: row.default_hide_photo });
     const wasEdit = joinMode === "edit";
     await enter();
@@ -1336,7 +1350,7 @@ function download(filename, text, type) {
   const a = el("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-$("#acct-json").addEventListener("click", () => download(`asalog_mydata_${stamp()}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), app: "asalog-web", profile: { nickname: me.nickname, bio: me.bio, color: me.color, type: myType && myType.ready ? myType.code : "" }, records: myPosts.map(({ author, ...r }) => r) }, null, 2), "application/json"));
+$("#acct-json").addEventListener("click", () => download(`asalog_mydata_${stamp()}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), app: "asalog-web", profile: { nickname: me.nickname, bio: me.bio, color: me.color, type: myType && myType.ready ? myType.code : "", affiliation: AFF_LABEL[myPrivate.affiliation] || "", university: myPrivate.university || "" }, records: myPosts.map(({ author, ...r }) => r) }, null, 2), "application/json"));
 $("#acct-csv").addEventListener("click", () => download(`asalog_records_${stamp()}.csv`, toCsv(myPosts.slice().sort((a, b) => a.date.localeCompare(b.date))), "text/csv"));
 const pick = (v, list) => list.some(o => o[0] === v) ? v : "";
 $("#import-file").addEventListener("change", async (e) => {
@@ -1383,14 +1397,18 @@ $("#acct-del").addEventListener("click", async () => {
 });
 
 // ---------- admin ----------
-let adminProfiles = [], adminCounts = {}, adminPrivCounts = {};
+let adminProfiles = [], adminCounts = {}, adminPrivCounts = {}, adminPrivate = {};
 async function loadAdmin() {
   if (!isAdmin()) return;
-  const [{ data: profs }, { data: all }] = await Promise.all([
+  const [{ data: profs }, { data: all }, { data: privs }] = await Promise.all([
     sb.from("profiles").select("*").order("created_at", { ascending: true }),
     sb.from("posts").select("id,author,visibility").limit(20000),
+    sb.from("profile_private").select("user_id,affiliation,university"),
   ]);
   adminProfiles = profs || [];
+  adminPrivate = {}; (privs || []).forEach(v => { adminPrivate[v.user_id] = v; });
+  const affCnt = { student: 0, worker: 0, other: 0 }; adminProfiles.forEach(p => { const a = (adminPrivate[p.id] || {}).affiliation; if (affCnt[a] != null) affCnt[a]++; });
+  setText("#a-aff", `大学生 ${affCnt.student}・社会人 ${affCnt.worker}・その他 ${affCnt.other}・未回答 ${adminProfiles.length - affCnt.student - affCnt.worker - affCnt.other}`);
   const pub = (all || []).filter(p => p.visibility === "public");
   adminCounts = {}; adminPrivCounts = {};
   (all || []).forEach(p => { const t = p.visibility === "public" ? adminCounts : adminPrivCounts; t[p.author] = (t[p.author] || 0) + 1; });
@@ -1411,6 +1429,8 @@ function renderAdmin() {
     const info = el("div");
     const nm = el("div", "nm"); nm.append(m.nickname, el("span", "badge " + st, STATUS_LABEL[st]));
     if (TYPES[m.type_code]) nm.appendChild(el("span", "pill", TYPES[m.type_code].name));
+    const pv = adminPrivate[m.id];
+    if (pv && AFF_LABEL[pv.affiliation]) nm.appendChild(el("span", "pill", AFF_LABEL[pv.affiliation] + (pv.university ? "・" + pv.university : "")));
     const n = adminCounts[m.id] || 0, np = adminPrivCounts[m.id] || 0;
     info.append(nm, el("div", "sub", `${new Date(m.created_at).toLocaleDateString("ja-JP")} 登録・公開 ${n}件・自分だけ ${np}件${m.bio ? "・" + m.bio : ""}`));
     row.append(av, info);
