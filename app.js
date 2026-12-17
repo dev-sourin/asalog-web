@@ -301,7 +301,7 @@ async function loadFeed() {
 async function signPhotos(list) {
   const need = [...new Set(list.map(p => p.photo_path).filter(p => p && !photoUrls[p]))];
   for (let i = 0; i < need.length; i += 100) {
-    const { data } = await sb.storage.from("photos").createSignedUrls(need.slice(i, i + 100), 60 * 60 * 6);
+    const { data } = await sb.storage.from("photos").createSignedUrls(need.slice(i, i + 100), 60 * 60);
     (data || []).forEach(d => { if (d.signedUrl && !d.error) photoUrls[d.path] = d.signedUrl; });
   }
 }
