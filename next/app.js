@@ -243,7 +243,7 @@ async function boot() {
 
 let myPrivate = { affiliation: "", university: "" };
 const AFF_LABEL = { student: "大学生", worker: "社会人", other: "その他" };
-function syncAff() { $("#j-uni-box").hidden = !$("#jaff-student").checked; }
+function syncAff() { $("#j-uni-box").hidden = !$("#jaff-student").checked; if (!$("#j-uni-box").hidden && joinMode !== "edit" && !$("#j-uni").value) setTimeout(() => $("#j-uni").focus(), 50); }
 document.querySelectorAll('input[name=jaff]').forEach(r => r.addEventListener("change", syncAff));
 async function enter() {
   setGate(null);
@@ -259,17 +259,19 @@ async function enter() {
     setText("#group-name", config.group_name || "");
     $("#nav-admin").hidden = !isAdmin();
     if (!me) { openJoin("join"); showOnly("join"); return; }
+    await loadSurvey();
+    if (await runSetup()) return;
     if (me.status !== "active") { renderWait(); show("wait"); return; }
     show("home");
     renderFeedSkeleton();
-    await loadSurvey();
     await loadFeed();
     const wantNotice = new URLSearchParams(location.search).get("notice");
     await Promise.all([loadNotices().catch(() => {}), loadProjects().catch(() => {})]);
     const wantRecord = new URLSearchParams(location.search).get("record");
     if (wantNotice) { history.replaceState(null, "", location.pathname); show("notices"); }
     else if (wantRecord) { history.replaceState(null, "", location.pathname); if (!myPosts.some(p => p.date === ymd(new Date()))) openSheet(); }
-    else if (needsSurvey()) openSurvey(false); else maybeShowA2HS();
+    else if (sessionFlag("asalog.onboarded", false) && !myPosts.some(p => p.date === ymd(new Date()))) { toast("準備ができました。今朝の朝ごはんを記録してみましょう"); openSheet(); }
+    renderSetupBanner();
   } catch (e) {
     setGate("読み込めませんでした", "通信状況を確認して、ページを開き直してください。（" + errText(e) + "）");
   }
@@ -353,7 +355,10 @@ function openJoin(mode) {
   joinColor = COLORS.includes(m.color) ? m.color : COLORS[Math.floor(Math.random() * COLORS.length)]; syncSwatch();
   (m.default_vis === "private" ? $("#jvis-private") : $("#jvis-public")).checked = true;
   $("#j-hide").checked = !!m.default_hide_photo;
-  ($("#jaff-" + (myPrivate.affiliation || "none")) || $("#jaff-none")).checked = true;
+  document.querySelectorAll("input[name=jaff]").forEach(r => { r.checked = false; });
+  if (mode === "edit" || myPrivate.affiliation) ($("#jaff-" + (myPrivate.affiliation || "none")) || $("#jaff-none")).checked = true;
+  $("#join-steps").hidden = mode === "edit";
+  setText("#aff-title", mode === "edit" ? "いまの立場" : "あなたは？");
   $("#j-uni").value = myPrivate.university || ""; syncAff();
   $("#j-rules-block").hidden = mode === "edit"; $("#j-agree").checked = mode === "edit";
   setText("#j-submit", mode === "edit" ? "保存する" : "はじめる");
@@ -369,6 +374,7 @@ $("#join-form").addEventListener("submit", async (e) => {
   const st = $("#j-status"); st.classList.remove("err");
   const nick = $("#j-nick").value.trim();
   if (!nick) { st.textContent = "ニックネームを入れてください。"; st.classList.add("err"); return; }
+  if (!document.querySelector("input[name=jaff]:checked")) { st.textContent = "いまの立場を選んでください（答えたくない場合は「答えない」）。"; st.classList.add("err"); $("#j-aff-box").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if (!$("#j-agree").checked) { st.textContent = "参加のルールに同意してください。"; st.classList.add("err"); return; }
   const row = { nickname: nick, bio: $("#j-bio").value.trim(), color: joinColor, default_vis: $("#jvis-private").checked ? "private" : "public", default_hide_photo: $("#j-hide").checked };
   const btn = $("#j-submit"); btn.disabled = true; st.textContent = "保存しています…";
@@ -384,6 +390,7 @@ $("#join-form").addEventListener("submit", async (e) => {
     }
     store.set("asalog.last", { ...(store.get("asalog.last") || {}), vis: row.default_vis, hidePhoto: row.default_hide_photo });
     const wasEdit = joinMode === "edit";
+    if (!wasEdit && !me) sessionFlag("asalog.onboarded", true);
     await enter();
     if (wasEdit && me && me.status === "active") { store.set(META_TAB, "set"); show("me"); toast("保存しました"); }
   } catch (err) { st.textContent = "保存できませんでした：" + errText(err); st.classList.add("err"); }
@@ -1129,7 +1136,7 @@ async function shareType(code, pct, predicted) {
 }
 
 // ---------- 1分の朝アンケート ----------
-$("#survey-skip").addEventListener("click", () => { if (!surveyFromMenu) store.set("asalog.survey.later", 1); show(surveyFromMenu ? "me" : "home"); if (!surveyFromMenu) renderHome(); });
+$("#survey-skip").addEventListener("click", () => { if (surveyFromMenu) { show("me"); return; } store.set("asalog.survey.later", 1); enter(); });
 $("#survey-back").addEventListener("click", () => { if (surveyStep > 0) { surveyStep--; renderSurveyStep(); } });
 $("#acct-survey").addEventListener("click", () => openSurvey(true));
 let mySurvey = null, surveyAvailable = true, surveyAns = {}, surveyStep = 0, surveyFromMenu = false;
@@ -1142,7 +1149,7 @@ async function loadSurvey() {
 }
 function needsSurvey() { return surveyAvailable && !mySurvey && !store.get("asalog.survey.later"); }
 function openSurvey(fromMenu) {
-  surveyFromMenu = !!fromMenu; surveyAns = mySurvey ? { ...(mySurvey.answers || {}) } : {}; delete surveyAns._pct; surveyStep = 0;
+  surveyFromMenu = !!fromMenu; $("#survey-steps").hidden = !!fromMenu; surveyAns = mySurvey ? { ...(mySurvey.answers || {}) } : {}; delete surveyAns._pct; surveyStep = 0;
   showOnly("survey"); renderSurveyStep();
 }
 function renderSurveyStep() {
@@ -1176,8 +1183,8 @@ async function renderSurveyResult() {
   c.appendChild(typeTraits(TYPES[r.code]));
   c.appendChild(el("p", "small", "これはアンケートからの予想です。7日分記録すると、毎日の記録からの診断に切り替わります。予想とのちがいも楽しんでください。"));
   box.replaceChildren(c);
-  const go = el("button", "btn yolk block", surveyFromMenu ? "閉じる" : "あさログをはじめる"); go.type = "button";
-  go.addEventListener("click", () => { updateMyType(); show(surveyFromMenu ? "me" : "home"); if (!surveyFromMenu) { renderHome(); maybeShowA2HS(); } });
+  const go = el("button", "btn yolk block", surveyFromMenu ? "閉じる" : "次へ"); go.type = "button";
+  go.addEventListener("click", () => { updateMyType(); if (surveyFromMenu) show("me"); else enter(); });
   box.appendChild(go);
   $("#survey-progress i").style.width = "100%";
   if (error) toast("回答を保存できませんでした");
@@ -1319,7 +1326,7 @@ async function loadReminder() {
   setText("#rem-sum", !sub ? "スマホ通知がオフ" : on ? `毎朝 ${at.replace(/^0/, "")}` : "オフ");
 }
 $("#rem-on").addEventListener("change", () => { $("#rem-time").disabled = !$("#rem-on").checked; });
-$("#rem-push").addEventListener("click", () => show("notices"));
+$("#rem-push").addEventListener("click", () => { if (pushSupported()) openSetupPush("me"); else openSetupApp("me"); });
 $("#rem-save").addEventListener("click", async () => {
   const st = $("#rem-status"); st.classList.remove("err");
   let t = $("#rem-time").value || "08:00";
@@ -1636,7 +1643,7 @@ document.querySelectorAll('input[name="a2hs-os"]').forEach(r => r.addEventListen
 $("#a2hs-ok").addEventListener("click", closeA2HS);
 $("#a2hs-x").addEventListener("click", closeA2HS);
 $("#a2hs").addEventListener("click", (e) => { if (e.target.id === "a2hs") closeA2HS(); });
-$("#acct-a2hs").addEventListener("click", () => openA2HS(true));
+$("#acct-a2hs").addEventListener("click", () => openSetupApp("me"));
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; syncA2HSTab(); });
 window.addEventListener("appinstalled", () => { installEvent = null; store.set(A2HS_NEVER, true); closeA2HS(); });
 $("#a2hs-install").addEventListener("click", async () => {
@@ -1741,7 +1748,7 @@ $("#acct-notices").addEventListener("click", () => show("notices"));
 // ---------- push (Web Push) ----------
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const fromB64u = (s) => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
-const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && !(/iPhone|iPad|iPod/.test(navigator.userAgent) && !(window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true));
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 async function currentSub() { try { const reg = await navigator.serviceWorker.getRegistration("../"); return reg ? await reg.pushManager.getSubscription() : null; } catch { return null; } }
@@ -1763,19 +1770,22 @@ async function renderPushCard() {
     : denied ? "通知がブロックされています。スマホの設定から、このアプリの通知を許可してください。"
     : "お知らせが届いたときに、スマホに通知でお知らせします。");
 }
+async function subscribePush() {
+  const { data: key, error: ke } = await sb.rpc("push_public_key");
+  if (ke || !key) throw new Error("運営側でスマホ通知の準備がまだできていません");
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") { const e = new Error("通知が許可されませんでした"); e.denied = true; throw e; }
+  const reg = await navigator.serviceWorker.register("../sw.js");
+  await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64u(key) });
+  const j = sub.toJSON();
+  const { error } = await sb.from("push_subscriptions").upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: "endpoint" });
+  if (error) throw error;
+}
 $("#push-on").addEventListener("click", async () => {
   const b = $("#push-on"); b.disabled = true; setText("#push-status", "設定しています…");
   try {
-    const { data: key, error: ke } = await sb.rpc("push_public_key");
-    if (ke || !key) throw new Error("運営側でスマホ通知の準備がまだできていません");
-    const perm = await Notification.requestPermission();
-    if (perm !== "granted") throw new Error("通知が許可されませんでした");
-    const reg = await navigator.serviceWorker.register("../sw.js");
-    await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64u(key) });
-    const j = sub.toJSON();
-    const { error } = await sb.from("push_subscriptions").upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: "endpoint" });
-    if (error) throw error;
+    await subscribePush();
     toast("通知を受け取る設定にしました（毎朝の通知は「わたし」→「設定」で時刻を変えられます）");
   } catch (e) { setText("#push-status", "設定できませんでした：" + errText(e)); }
   finally { b.disabled = false; renderPushCard(); }
@@ -1947,6 +1957,133 @@ $("#nt-send").addEventListener("click", () => {
     loadSentNotices(); loadNotices();
   }, `${n}人に送る（もう一度押す）`);
 });
+
+
+// ---------- 登録の流れ（ステップ表示・アプリに追加・通知） ----------
+const APP_LATER = "asalog.setup.app.later", PUSH_LATER = "asalog.setup.push.later", BANNER_HIDE = "asalog.banner.hide";
+const STEP_NAMES = ["登録", "あなた", "アンケート", "アプリ追加", "通知"];
+function sessionFlag(k, v) { try { if (v === undefined || v === false) { const x = sessionStorage.getItem(k); if (v === false) sessionStorage.removeItem(k); return !!x; } sessionStorage.setItem(k, "1"); } catch {} return true; }
+function renderStepBars() {
+  document.querySelectorAll(".steps").forEach(box => {
+    const cur = +box.dataset.step; box.replaceChildren();
+    STEP_NAMES.forEach((n, i) => {
+      const st = el("span", "st" + (i + 1 < cur ? " done" : i + 1 === cur ? " now" : ""));
+      st.append(el("i", null, i + 1 < cur ? "✓" : String(i + 1)), el("b", null, n));
+      box.appendChild(st);
+    });
+  });
+}
+renderStepBars();
+const inAppBrowser = () => /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Bytedance|Twitter/i.test(navigator.userAgent || "");
+let pushKey;
+async function pushKeyReady() { if (pushKey === undefined) { try { const { data } = await sb.rpc("push_public_key"); pushKey = data || null; } catch { pushKey = null; } } return !!pushKey; }
+async function nextSetupStep() {
+  if (needsSurvey()) return "survey";
+  if (!isStandalone() && !store.get(APP_LATER) && !store.get(A2HS_NEVER)) return "app";
+  if (pushSupported() && Notification.permission !== "denied" && !store.get(PUSH_LATER) && await pushKeyReady() && !(await currentSub())) return "push";
+  return null;
+}
+async function runSetup() {
+  const step = await nextSetupStep();
+  if (step === "survey") { openSurvey(false); return true; }
+  if (step === "app") { openSetupApp("flow"); return true; }
+  if (step === "push") { openSetupPush("flow"); return true; }
+  return false;
+}
+let setupFrom = "flow";
+function finishSetupStep() {
+  if (setupFrom === "me") { show("me"); renderMe(); }
+  else if (setupFrom === "banner") { show("home"); renderSetupBanner(); }
+  else enter();
+}
+// --- アプリに追加
+let appStepsBuilt = false;
+function syncAppOS() {
+  const android = $("#app-android").checked;
+  $("#app-steps").querySelectorAll("ol").forEach(o => { o.hidden = (o.dataset.os === "android") !== android; });
+  $("#app-ios-note").hidden = android;
+  $("#app-install").hidden = !(android && installEvent);
+}
+async function openSetupApp(from) {
+  setupFrom = from;
+  if (!appStepsBuilt) {
+    ["ios", "android"].forEach(os => { const o = $("#a2hs-steps-" + os).cloneNode(true); o.removeAttribute("id"); o.dataset.os = os; o.hidden = false; $("#app-steps").appendChild(o); });
+    appStepsBuilt = true;
+  }
+  (detectOS() === "android" ? $("#app-android") : $("#app-ios")).checked = true;
+  const inapp = inAppBrowser();
+  $("#inapp").hidden = !inapp;
+  if (inapp) setText("#inapp-text", detectOS() === "android"
+    ? "このままでは追加できません。右上のメニュー（︙）から「ブラウザで開く」「Chromeで開く」を選んでください。"
+    : "このままでは追加できません。右上（または右下）のメニューから「Safariで開く」「外部ブラウザで開く」を選んでください。");
+  $("#app-main").hidden = false; $("#app-next").hidden = true;
+  $("#view-setup-app .steps").hidden = from !== "flow";
+  setText("#app-later", from === "flow" ? "あとで（このままブラウザで使う）" : "閉じる");
+  try { const { data } = await sb.auth.getSession(); setText("#app-email", (data.session && data.session.user.email) || ""); } catch {}
+  syncAppOS(); showOnly("setup-app");
+}
+document.querySelectorAll("input[name=app-os]").forEach(r => r.addEventListener("change", syncAppOS));
+$("#app-install").addEventListener("click", async () => {
+  if (!installEvent) return; installEvent.prompt();
+  try { const { outcome } = await installEvent.userChoice; if (outcome === "accepted") { store.set(APP_LATER, Date.now()); toast("ホーム画面に追加しました"); finishSetupStep(); } } catch {}
+  installEvent = null; syncAppOS();
+});
+$("#app-done").addEventListener("click", () => {
+  store.set(APP_LATER, Date.now());
+  if ($("#app-ios").checked) { $("#app-main").hidden = true; $("#app-next").hidden = false; window.scrollTo(0, 0); }
+  else finishSetupStep();
+});
+$("#app-later").addEventListener("click", () => { if (setupFrom === "flow") store.set(APP_LATER, Date.now()); finishSetupStep(); });
+$("#app-browser").addEventListener("click", finishSetupStep);
+$("#inapp-copy").addEventListener("click", async () => {
+  const url = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(url); toast("リンクをコピーしました。Safari（Chrome）に貼り付けて開いてください"); }
+  catch { prompt("このリンクをコピーして、Safari（Chrome）で開いてください", url); }
+});
+// --- 通知
+function openSetupPush(from) {
+  setupFrom = from;
+  $("#view-setup-push .steps").hidden = from !== "flow";
+  $("#sp-time").value = (reminder && reminder.remind_at) || "08:00";
+  setText("#sp-status", ""); $("#sp-on").disabled = false;
+  setText("#sp-later", from === "flow" ? "通知なしで使う" : "閉じる");
+  showOnly("setup-push");
+}
+$("#sp-on").addEventListener("click", async () => {
+  const b = $("#sp-on"), st = $("#sp-status"); st.classList.remove("err");
+  b.disabled = true; st.textContent = "設定しています…";
+  try {
+    await subscribePush();
+    const t = /^\d{2}:\d{2}$/.test($("#sp-time").value) ? $("#sp-time").value : "08:00";
+    await sb.from("reminder_settings").upsert({ user_id: uid, enabled: true, remind_at: t }, { onConflict: "user_id" });
+    reminder = { enabled: true, remind_at: t };
+    toast(`毎朝 ${t.replace(/^0/, "")} に通知します`);
+    finishSetupStep();
+  } catch (e) {
+    b.disabled = false;
+    st.textContent = e.denied
+      ? "通知が許可されませんでした。あとから「わたし」→「設定」でオンにできます（スマホの設定でこのアプリの通知を許可してください）。"
+      : "設定できませんでした：" + errText(e);
+    st.classList.add("err");
+    if (e.denied) { store.set(PUSH_LATER, Date.now()); setText("#sp-later", "次へ"); }
+  }
+});
+$("#sp-later").addEventListener("click", () => { if (setupFrom === "flow") store.set(PUSH_LATER, Date.now()); finishSetupStep(); });
+// --- ホーム上部のお願い（アプリ未追加・通知オフの人に）
+async function renderSetupBanner() {
+  const b = $("#setup-banner"); b.hidden = true;
+  if (Date.now() < (store.get(BANNER_HIDE) || 0)) return;
+  let kind = null;
+  if (!isStandalone()) kind = "app";
+  else if (pushSupported() && Notification.permission !== "denied" && await pushKeyReady() && !(await currentSub())) kind = "push";
+  if (!kind) return;
+  setText("#sb-e", kind === "app" ? "📲" : "🔔");
+  setText("#sb-t", kind === "app" ? "アプリとして追加すると、毎朝の通知が届きます" : "毎朝の通知がオフになっています");
+  setText("#sb-go", kind === "app" ? "追加する" : "オンにする");
+  b.dataset.kind = kind; b.hidden = false;
+}
+$("#sb-go").addEventListener("click", () => { if ($("#setup-banner").dataset.kind === "app") openSetupApp("banner"); else openSetupPush("banner"); });
+$("#sb-x").addEventListener("click", () => { store.set(BANNER_HIDE, Date.now() + 3 * 864e5); $("#setup-banner").hidden = true; });
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("../sw.js").catch(() => {});
 

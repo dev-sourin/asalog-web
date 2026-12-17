@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=rem1">
+<link rel="stylesheet" href="styles.css?v=flow1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -76,6 +76,10 @@
         <button class="btn yolk block" type="submit" id="a-submit">無料ではじめる</button>
         <button class="link-btn" type="button" id="a-forgot" hidden>パスワードを忘れた</button>
         <div class="status" id="a-status" role="status"></div>
+        <div class="flow-peek" id="flow-peek">
+          <b>はじめ方は5ステップ・約3分</b>
+          <ol><li>登録</li><li>あなたについて</li><li>1分アンケート</li><li>アプリに追加</li><li>毎朝の通知</li></ol>
+        </div>
       </form>
     </div>
   </section>
@@ -93,23 +97,24 @@
   <!-- join / edit profile -->
   <section class="view" id="view-join">
     <form id="join-form" novalidate style="display:flex;flex-direction:column;gap:14px">
+      <div class="steps" id="join-steps" data-step="2"></div>
+      <div class="card" id="j-aff-box">
+        <h2 id="aff-title" style="font-size:20px">あなたは？</h2>
+        <p class="hint" id="aff-hint">いまの立場を教えてください。運営だけが見られ、ほかのメンバーには表示されません。</p>
+        <div class="aff-tiles" role="radiogroup" aria-label="いまの立場">
+          <input type="radio" name="jaff" id="jaff-student" value="student"><label for="jaff-student"><span class="aff-e">🎓</span>大学生<small>大学院生もこちら</small></label>
+          <input type="radio" name="jaff" id="jaff-worker" value="worker"><label for="jaff-worker"><span class="aff-e">💼</span>社会人</label>
+          <input type="radio" name="jaff" id="jaff-other" value="other"><label for="jaff-other"><span class="aff-e">🌱</span>その他</label>
+        </div>
+        <div id="j-uni-box" hidden><label for="j-uni">大学名（任意）</label><input type="text" id="j-uni" maxlength="60" placeholder="例：〇〇大学" autocomplete="organization"></div>
+        <label class="check aff-none"><input type="radio" name="jaff" id="jaff-none" value=""> 答えない</label>
+      </div>
       <div class="card">
         <h2 id="join-title" style="font-size:20px">プロフィールをつくる</h2>
         <p class="hint" id="join-welcome">仲間に表示される名前と色を決めましょう。</p>
         <div class="profile"><div class="avatar lg" id="j-preview">?</div><div style="flex:1" class="field"><label for="j-nick">ニックネーム（20字まで）</label><input type="text" id="j-nick" maxlength="20" placeholder="例：あさこ" autocomplete="nickname"></div></div>
         <div class="field"><span class="lbl">アイコンの色</span><div class="swatches" id="j-colors" role="group" aria-label="アイコンの色"></div></div>
         <div class="field"><label for="j-bio">ひとこと紹介（任意）</label><input type="text" id="j-bio" maxlength="60" placeholder="例：朝はパン派。早起き練習中"></div>
-        <div class="field" id="j-aff-box">
-          <span class="lbl">いまの立場（任意）</span>
-          <div class="seg" role="radiogroup" aria-label="いまの立場">
-            <input type="radio" name="jaff" id="jaff-student" value="student"><label for="jaff-student">大学生</label>
-            <input type="radio" name="jaff" id="jaff-worker" value="worker"><label for="jaff-worker">社会人</label>
-            <input type="radio" name="jaff" id="jaff-other" value="other"><label for="jaff-other">その他</label>
-            <input type="radio" name="jaff" id="jaff-none" value="" checked><label for="jaff-none">答えない</label>
-          </div>
-          <div id="j-uni-box" hidden style="margin-top:8px"><label for="j-uni">大学名（任意）</label><input type="text" id="j-uni" maxlength="60" placeholder="例：〇〇大学" autocomplete="organization"></div>
-          <p class="hint" style="margin:6px 0 0">運営だけが見られます。ほかのメンバーには表示されません。</p>
-        </div>
       </div>
       <div hidden><input type="radio" name="jvis" id="jvis-public" value="public" checked><input type="radio" name="jvis" id="jvis-private" value="private"><input type="checkbox" id="j-hide"></div>
       <div class="card" id="j-rules-block">
@@ -147,6 +152,7 @@
       <div class="day-title"><b id="day-label">今日</b><span id="day-count"></span></div>
       <button class="day-nav" type="button" id="day-next" aria-label="次の日">›</button>
     </div>
+    <div class="setup-banner" id="setup-banner" hidden><span class="sb-e" id="sb-e"></span><span class="sb-t" id="sb-t"></span><button class="btn sm" type="button" id="sb-go"></button><button class="sb-x" type="button" id="sb-x" aria-label="閉じる">×</button></div>
     <div class="days" id="days" aria-label="日ごとの朝"></div>
     <p class="hint center" id="home-hint">左右にスワイプで日付を移動。丸をタップすると、くわしく見られます。</p>
   </section>
@@ -266,7 +272,57 @@
   </section>
 
   <!-- 1-minute morning survey -->
+  <!-- setup: app -->
+  <section class="view" id="view-setup-app">
+    <div class="steps" data-step="4"></div>
+    <div class="card setup-card" id="app-main">
+      <div class="setup-icon"><img src="icon-192.png" alt=""></div>
+      <h2 class="setup-h">あさログを<br>アプリとして追加しましょう</h2>
+      <ul class="setup-why">
+        <li><b>毎朝の通知が届く</b>iPhoneは、アプリとして追加した場合だけ通知が届きます</li>
+        <li><b>ワンタップで開ける</b>ホーム画面のアイコンからすぐ記録</li>
+        <li><b>全画面で見やすい</b>ブラウザのバーが消えます</li>
+      </ul>
+      <div class="inapp" id="inapp" hidden>
+        <b id="inapp-title">いま、アプリの中のブラウザで開いています</b>
+        <span id="inapp-text">このままでは追加できません。右上（または右下）のメニューから「Safariで開く」「ブラウザで開く」を選んでください。</span>
+        <button class="btn ghost sm" type="button" id="inapp-copy">リンクをコピーする</button>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="使っているスマホ" id="app-os">
+        <input type="radio" name="app-os" id="app-ios" value="ios" checked><label for="app-ios">iPhone</label>
+        <input type="radio" name="app-os" id="app-android" value="android"><label for="app-android">Android</label>
+      </div>
+      <div id="app-steps"></div>
+      <button class="btn yolk block" type="button" id="app-install" hidden>ホーム画面に追加する</button>
+      <p class="setup-note" id="app-ios-note">追加したアイコンから開くと、もう一度ログインが必要です（iPhoneの仕様です）。メールアドレス <b id="app-email"></b> と、さっきのパスワードを使ってください。</p>
+      <button class="btn yolk block" type="button" id="app-done">追加しました</button>
+      <button class="link-btn center" type="button" id="app-later">あとで（このままブラウザで使う）</button>
+    </div>
+    <div class="card setup-card" id="app-next" hidden>
+      <div class="setup-icon"><img src="icon-192.png" alt=""></div>
+      <h2 class="setup-h">ホーム画面の「あさログ」から<br>開いてください</h2>
+      <p class="hint center">アイコンから開いてログインすると、最後のステップ（毎朝の通知）に進みます。このページは閉じて大丈夫です。</p>
+      <button class="link-btn center" type="button" id="app-browser">このままブラウザで使う</button>
+    </div>
+  </section>
+
+  <!-- setup: notifications -->
+  <section class="view" id="view-setup-push">
+    <div class="steps" data-step="5"></div>
+    <div class="card setup-card">
+      <div class="setup-icon bell-i">🔔</div>
+      <h2 class="setup-h">毎朝の通知を<br>オンにしましょう</h2>
+      <p class="hint center">決めた時刻に「今朝の朝ごはんは？」とお知らせします。その日もう記録していれば届きません。運営からのお知らせも通知で届きます。</p>
+      <div class="push-time"><label for="sp-time">通知する時刻</label><input type="time" id="sp-time" value="08:00" step="300"></div>
+      <button class="btn yolk block" type="button" id="sp-on">通知をオンにする</button>
+      <p class="setup-note" id="sp-note">このあと表示される確認で「許可」を選んでください。</p>
+      <div class="status" id="sp-status" role="status"></div>
+      <button class="link-btn center" type="button" id="sp-later">通知なしで使う</button>
+    </div>
+  </section>
+
   <section class="view" id="view-survey">
+    <div class="steps" id="survey-steps" data-step="3"></div>
     <div class="survey-top">
       <button class="icon-btn" type="button" id="survey-back">‹ 戻る</button>
       <span class="survey-count" id="survey-count"></span>
@@ -564,6 +620,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=rem1"></script>
+<script type="module" src="app.js?v=flow1"></script>
 </body>
 </html>
