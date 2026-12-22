@@ -319,6 +319,52 @@ $("#auth-form").addEventListener("submit", async (e) => {
     st.classList.add("err");
   } finally { btn.disabled = false; }
 });
+// ---------- Googleでログイン ----------
+let googleEnabled = false;
+async function checkGoogle() {
+  try {
+    let base = SUPABASE_URL.trim(); try { base = new URL(base).origin; } catch {}
+    const r = await fetch(base + "/auth/v1/settings", { headers: { apikey: SUPABASE_ANON_KEY.trim() } });
+    const j = await r.json();
+    googleEnabled = !!(j.external && j.external.google);
+  } catch { googleEnabled = false; }
+  $("#google-box").hidden = !googleEnabled;
+  if (googleEnabled && inAppBrowser()) {
+    $("#a-google").disabled = true;
+    setText("#google-note", `Googleでのログインは ${inAppName()} の中では使えません（Googleの決まりです）。上の案内のとおり Safari（Chrome）で開くか、メールアドレスで登録してください。`);
+  }
+}
+$("#a-google").addEventListener("click", async () => {
+  const st = $("#a-status"); st.classList.remove("err"); st.textContent = "Googleに移動しています…";
+  const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectUrl(), queryParams: { prompt: "select_account" } } });
+  if (error) { st.textContent = "うまくいきませんでした：" + errText(error); st.classList.add("err"); }
+});
+// Googleから戻ってきたときのエラー（キャンセルなど）
+(() => {
+  const p = new URLSearchParams(location.hash.slice(1) + "&" + location.search.slice(1));
+  const err = p.get("error_description") || p.get("error");
+  if (!err) return;
+  history.replaceState(null, "", location.pathname);
+  setTimeout(() => { const st = $("#a-status"); if (!st) return; st.textContent = /cancel|denied/i.test(err) ? "Googleでのログインを中止しました。" : "Googleでログインできませんでした：" + err; st.classList.add("err"); }, 300);
+})();
+async function renderLoginMethods() {
+  const row = $("#acct-google-row"); if (!row) return;
+  row.hidden = !googleEnabled; if (!googleEnabled) return;
+  let ids = [];
+  try { const { data } = await sb.auth.getUserIdentities(); ids = (data && data.identities) || []; } catch {}
+  const g = ids.find(i => i.provider === "google");
+  const st = $("#acct-google-state"); st.replaceChildren();
+  if (g) st.append("連携済み" + (g.identity_data && g.identity_data.email ? `（${g.identity_data.email}）` : ""));
+  else {
+    const b = el("button", "btn ghost sm", "連携する"); b.type = "button";
+    b.addEventListener("click", async () => {
+      const { error } = await sb.auth.linkIdentity({ provider: "google", options: { redirectTo: redirectUrl() } });
+      if (error) toast("連携できませんでした：" + (/manual linking/i.test(errText(error)) ? "運営側の設定がまだです" : errText(error)));
+    });
+    st.appendChild(b);
+  }
+  setText("#acct-pass-sum", ids.some(i => i.provider === "email") ? "パスワードを変更" : "パスワードを設定（メールでもログインできるようにする）");
+}
 $("#a-forgot").addEventListener("click", async () => {
   const st = $("#a-status"); const email = $("#a-email").value.trim();
   if (!email) { st.textContent = "メールアドレスを入れてから押してください。"; st.classList.add("err"); return; }
@@ -364,6 +410,10 @@ function openJoin(mode) {
   document.querySelectorAll("input[name=jaff]").forEach(r => { r.checked = false; });
   if (mode === "edit" || myPrivate.affiliation) ($("#jaff-" + (myPrivate.affiliation || "none")) || $("#jaff-none")).checked = true;
   $("#join-steps").hidden = mode === "edit";
+  if (mode !== "edit" && !$("#j-nick").value && session && session.user && session.user.user_metadata) {
+    const md = session.user.user_metadata; const nm = (md.given_name || md.name || md.full_name || "").trim();
+    if (nm) $("#j-nick").value = nm.slice(0, 20);
+  }
   setText("#aff-title", mode === "edit" ? "いまの立場" : "あなたは？");
   $("#j-uni").value = myPrivate.university || ""; syncAff();
   $("#j-rules-block").hidden = mode === "edit"; $("#j-agree").checked = mode === "edit";
@@ -1343,7 +1393,7 @@ $("#rem-save").addEventListener("click", async () => {
   loadReminder();
 });
 async function renderSettingsSummary() {
-  loadReminder();
+  loadReminder(); renderLoginMethods();
   setText("#set-name", me.nickname);
   const aff = AFF_LABEL[myPrivate.affiliation];
   setText("#set-meta", ["名前・色・ひとこと", aff ? `立場：${aff}${myPrivate.university ? "（" + myPrivate.university + "）" : ""}` : "立場：未回答"].join("　"));
@@ -2063,7 +2113,7 @@ async function openSetupApp(from) {
   $("#app-main").hidden = false; $("#app-next").hidden = true;
   $("#view-setup-app .steps").hidden = from !== "flow";
   setText("#app-later", from === "flow" ? "あとで（このままブラウザで使う）" : "閉じる");
-  try { const { data } = await sb.auth.getSession(); setText("#app-email", (data.session && data.session.user.email) || ""); } catch {}
+  try { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; setText("#app-email", u ? ((u.app_metadata && u.app_metadata.provider === "google") ? "Googleで続ける：" : "メール：") + (u.email || "") : ""); } catch {}
   syncAppOS(); showOnly("setup-app");
 }
 document.querySelectorAll("input[name=app-os]").forEach(r => r.addEventListener("change", syncAppOS));
@@ -2129,6 +2179,7 @@ async function renderSetupBanner() {
 $("#sb-go").addEventListener("click", () => { if ($("#setup-banner").dataset.kind === "app") openSetupApp("banner"); else openSetupPush("banner"); });
 $("#sb-x").addEventListener("click", () => { store.set(BANNER_HIDE, Date.now() + 3 * 864e5); $("#setup-banner").hidden = true; });
 
+checkGoogle();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("../sw.js").catch(() => {});
 
 boot();
