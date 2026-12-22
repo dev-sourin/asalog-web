@@ -1,6 +1,8 @@
 // あさログ v2（Web版）
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js";
+import * as CFG from "../config.js";
+const { SUPABASE_URL, SUPABASE_ANON_KEY } = CFG;
+const GOOGLE_CLIENT_ID = String(CFG.GOOGLE_CLIENT_ID || "").trim();
 
 // ---------- helpers ----------
 const $ = (s) => document.querySelector(s);
@@ -329,10 +331,31 @@ async function checkGoogle() {
     googleEnabled = !!(j.external && j.external.google);
   } catch { googleEnabled = false; }
   $("#google-box").hidden = !googleEnabled;
+  if (googleEnabled && GOOGLE_CLIENT_ID && !inAppBrowser() && !(detectOS() === "ios" && isStandalone())) setupGsi();
   if (googleEnabled && inAppBrowser()) {
     $("#a-google").disabled = true;
     setText("#google-note", `Googleでのログインは ${inAppName()} の中では使えません（Googleの決まりです）。上の案内のとおり Safari（Chrome）で開くか、メールアドレスで登録してください。`);
   }
+}
+// Google公式のボタン（ポップアップでログインし、supabase.co のアドレスを経由しない）
+async function sha256hex(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+let gsiNonce = "";
+async function setupGsi() {
+  try {
+    await new Promise((ok, ng) => { const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); });
+    gsiNonce = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join("");
+    window.google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID, nonce: await sha256hex(gsiNonce), ux_mode: "popup", itp_support: true, use_fedcm_for_button: true,
+      callback: async (resp) => {
+        const st = $("#a-status"); st.classList.remove("err"); st.textContent = "ログインしています…";
+        const { error } = await sb.auth.signInWithIdToken({ provider: "google", token: resp.credential, nonce: gsiNonce });
+        if (error) { st.textContent = "Googleでログインできませんでした：" + errText(error); st.classList.add("err"); } else st.textContent = "";
+      },
+    });
+    const box = $("#gsi-btn");
+    window.google.accounts.id.renderButton(box, { type: "standard", theme: "outline", size: "large", shape: "pill", text: "continue_with", logo_alignment: "center", locale: "ja", width: Math.min(400, Math.max(240, box.clientWidth || $("#auth-form").clientWidth - 40)) });
+    box.hidden = false; $("#a-google").hidden = true;
+  } catch { /* 読み込めなければ通常のボタンのまま */ }
 }
 $("#a-google").addEventListener("click", async () => {
   const st = $("#a-status"); st.classList.remove("err"); st.textContent = "Googleに移動しています…";
