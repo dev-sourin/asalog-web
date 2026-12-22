@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=g2">
+<link rel="stylesheet" href="styles.css?v=g3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -93,6 +93,7 @@
           <ol><li>登録</li><li>あなたについて</li><li>1分アンケート</li><li>アプリに追加</li><li>毎朝の通知</li></ol>
         </div>
       </form>
+      <p class="legal"><a href="../privacy.html">プライバシーポリシー</a></p>
     </div>
   </section>
 
@@ -135,6 +136,7 @@
           <li>投稿はメンバーだけが見られます。写真や記録は「自分だけ」にもできます（自分だけの記録の内容は管理者のみ確認できます）。</li>
           <li>人の顔や住所などが写らないようにしてください。</li>
           <li>ルールに合わない投稿は、管理者が削除することがあります。</li>
+          <li>情報の扱いは<a href="../privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>のとおりです。</li>
         </ul>
         <label class="check agree" for="j-agree"><input type="checkbox" id="j-agree"><span>ルールに同意する</span></label>
       </div>
@@ -257,6 +259,7 @@
       <h3 class="set-h">アプリ</h3>
       <div class="set-group">
         <button class="list-row" type="button" id="acct-a2hs">ホーム画面に追加する方法<span class="chev">›</span></button>
+        <a class="list-row" href="../privacy.html" target="_blank" rel="noopener">プライバシーポリシー<span class="chev">›</span></a>
         <details class="row"><summary>データの書き出し・取り込み</summary>
           <div class="inner">
             <div class="btn-row"><button class="btn ghost sm" type="button" id="acct-json">JSONで書き出す</button><button class="btn ghost sm" type="button" id="acct-csv">CSVで書き出す</button></div>
@@ -633,6 +636,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=g2"></script>
+<script type="module" src="app.js?v=g3"></script>
 </body>
 </html>
