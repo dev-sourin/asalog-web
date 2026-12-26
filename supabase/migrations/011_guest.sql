@@ -97,3 +97,14 @@ returns setof uuid language sql stable security definer set search_path = public
 $$;
 revoke all on function public.admin_guest_ids() from public, anon;
 grant execute on function public.admin_guest_ids() to authenticated;
+
+-- 60日以上使われていないゲストを毎日1回削除する（登録したゲストは対象外）
+create or replace function public.delete_stale_guests()
+returns void language sql security definer set search_path = public, auth as $$
+  delete from auth.users u
+  where u.is_anonymous
+    and coalesce(u.last_sign_in_at, u.created_at) < now() - interval '60 days'
+    and not exists (select 1 from public.posts p where p.author = u.id and p.created_at > now() - interval '60 days');
+$$;
+revoke all on function public.delete_stale_guests() from public, anon, authenticated;
+select cron.schedule('asalog-delete-stale-guests', '17 4 * * *', $job$ select public.delete_stale_guests(); $job$);
