@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=g3">
+<link rel="stylesheet" href="styles.css?v=gst2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -88,9 +88,13 @@
         <button class="btn yolk block" type="submit" id="a-submit">無料ではじめる</button>
         <button class="link-btn" type="button" id="a-forgot" hidden>パスワードを忘れた</button>
         <div class="status" id="a-status" role="status"></div>
+        <div class="guest-box" id="guest-box" hidden>
+          <button class="btn ghost block" type="button" id="a-guest">登録せずに試してみる</button>
+          <p class="hint center">まずは記録をつけてみて、気に入ったら登録。記録はそのまま引き継げます。</p>
+        </div>
         <div class="flow-peek" id="flow-peek">
           <b>はじめ方は5ステップ・約3分</b>
-          <ol><li>登録</li><li>あなたについて</li><li>1分アンケート</li><li>アプリに追加</li><li>毎朝の通知</li></ol>
+          <ol><li>登録</li><li>最初の記録</li><li>1分アンケート</li><li>アプリに追加</li><li>毎朝の通知</li></ol>
         </div>
       </form>
       <p class="legal"><a href="../privacy.html">プライバシーポリシー</a></p>
@@ -110,7 +114,7 @@
   <!-- join / edit profile -->
   <section class="view" id="view-join">
     <form id="join-form" novalidate style="display:flex;flex-direction:column;gap:14px">
-      <div class="steps" id="join-steps" data-step="2"></div>
+      <div class="steps" id="join-steps" data-step="1"></div>
       <div class="card" id="j-aff-box">
         <h2 id="aff-title" style="font-size:20px">あなたは？</h2>
         <p class="hint" id="aff-hint">いまの立場を教えてください。運営だけが見られ、ほかのメンバーには表示されません。</p>
@@ -232,6 +236,11 @@
 
     <!-- 設定 -->
     <div class="me-pane" id="me-set" hidden>
+      <div class="card guest-reg" id="guest-reg" hidden>
+        <b>ゲストで試し中です</b>
+        <span>登録すると、これまでの記録を引き継いだまま、みんなへの公開・いいね・毎朝の通知が使えます。</span>
+        <button class="btn yolk block" type="button" id="guest-reg-btn">登録する</button>
+      </div>
       <h3 class="set-h">プロフィール</h3>
       <div class="set-group">
         <button class="list-row prof-row" type="button" id="acct-edit"><span class="pr-main"><b id="set-name"></b><small id="set-meta"></small></span><span class="chev">編集 ›</span></button>
@@ -334,6 +343,31 @@
       <p class="setup-note" id="sp-note">このあと表示される確認で「許可」を選んでください。</p>
       <div class="status" id="sp-status" role="status"></div>
       <button class="link-btn center" type="button" id="sp-later">通知なしで使う</button>
+    </div>
+  </section>
+
+  <!-- register (guest → member) -->
+  <section class="view" id="view-register">
+    <div class="card setup-card">
+      <div class="setup-icon"><img src="icon-192.png" alt=""></div>
+      <h2 class="setup-h">登録して、<br>記録を引き継ぎましょう</h2>
+      <ul class="setup-why">
+        <li><b>これまでの記録はそのまま</b>ゲストでつけた記録や写真は、すべて残ります</li>
+        <li><b>みんなに見せられる</b>あなたの朝ごはんが、みんなの朝に並びます</li>
+        <li><b>いいね・毎朝の通知・プロジェクト</b>登録したメンバーだけが使えます</li>
+      </ul>
+      <div id="rg-google-box">
+        <button class="btn google block" type="button" id="rg-google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Googleで登録</button>
+        <p class="hint center" id="rg-google-note"></p>
+        <div class="or"><span>またはメールアドレスで</span></div>
+      </div>
+      <form id="rg-form" novalidate style="display:flex;flex-direction:column;gap:10px">
+        <div class="field"><label for="rg-email">メールアドレス</label><input type="email" id="rg-email" autocomplete="email" inputmode="email" placeholder="you@example.com"></div>
+        <div class="field"><label for="rg-pass">パスワード（8文字以上）</label><input type="password" id="rg-pass" autocomplete="new-password"></div>
+        <button class="btn yolk block" type="submit">メールアドレスで登録</button>
+      </form>
+      <div class="status" id="rg-status" role="status"></div>
+      <button class="link-btn center" type="button" id="rg-close">あとで</button>
     </div>
   </section>
 
@@ -477,6 +511,7 @@
     <!-- page 1: basics -->
     <div class="sheet-body" id="page-basic">
       <div class="rec-me" id="rec-me"></div>
+      <p class="guest-note">ゲストの記録は、登録するまであなただけに表示されます。</p>
       <input type="date" id="date" aria-label="日付" hidden>
       <div class="shot" id="shot">
         <div class="pick" id="shot-pick">
@@ -636,6 +671,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=g4"></script>
+<script type="module" src="app.js?v=gst2"></script>
 </body>
 </html>

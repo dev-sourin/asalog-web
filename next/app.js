@@ -266,10 +266,18 @@ async function enterOnce() {
     me = prof || null;
     setText("#group-name", config.group_name || "");
     $("#nav-admin").hidden = !isAdmin();
+    document.body.classList.toggle("guest", isGuest());
+    if (!me && isGuest()) {
+      const { data: gp, error: ge } = await sb.from("profiles").insert({ id: uid, nickname: "ゲスト", color: COLORS[Math.floor(Math.random() * COLORS.length)], bio: "" }).select("*").single();
+      if (ge) throw ge; me = gp;
+    }
     if (!me) { if (!(currentView === "join" && joinMode === "join")) openJoin("join"); showOnly("join"); return; }
-    await loadSurvey();
-    if (await runSetup()) return;
-    if (me.status !== "active") { renderWait(); show("wait"); return; }
+    if (!isGuest() && (store.get(UPGRADING) || me.nickname === "ゲスト")) { if (!(currentView === "join" && joinMode === "upgrade")) openJoin("upgrade"); showOnly("join"); return; }
+    if (!isGuest()) {
+      await loadSurvey();
+      if (await runSetup()) return;
+      if (me.status !== "active") { renderWait(); show("wait"); return; }
+    }
     show("home");
     renderFeedSkeleton();
     await loadFeed();
@@ -329,8 +337,10 @@ async function checkGoogle() {
     const r = await fetch(base + "/auth/v1/settings", { headers: { apikey: SUPABASE_ANON_KEY.trim() } });
     const j = await r.json();
     googleEnabled = !!(j.external && j.external.google);
+    anonEnabled = !!(j.external && j.external.anonymous_users);
   } catch { googleEnabled = false; }
   $("#google-box").hidden = !googleEnabled;
+  $("#guest-box").hidden = !anonEnabled;
   if (googleEnabled && GOOGLE_CLIENT_ID && !inAppBrowser() && !(detectOS() === "ios" && isStandalone())) setupGsi();
   if (googleEnabled && inAppBrowser()) {
     $("#a-google").disabled = true;
@@ -407,8 +417,13 @@ $("#np-form").addEventListener("submit", async (e) => {
   if (uid) enter(); else show("auth");
 });
 const logout = () => sb.auth.signOut();
+let guestLogoutArmed = 0;
+function acctLogout() {
+  if (isGuest() && Date.now() - guestLogoutArmed > 4000) { guestLogoutArmed = Date.now(); toast("ゲストのままログアウトすると、記録は元に戻せません。もう一度押すとログアウトします"); return; }
+  logout();
+}
 $("#wait-logout").addEventListener("click", logout);
-$("#acct-logout").addEventListener("click", logout);
+$("#acct-logout").addEventListener("click", acctLogout);
 
 // ---------- join / profile ----------
 COLORS.forEach(c => {
@@ -423,8 +438,8 @@ function syncSwatch() {
 $("#j-nick").addEventListener("input", syncSwatch);
 function openJoin(mode) {
   joinMode = mode;
-  const m = me || {};
-  setText("#join-title", mode === "edit" ? "プロフィールを編集" : (config.group_name ? `${config.group_name}へようこそ` : "プロフィールをつくる"));
+  const m = mode === "upgrade" ? { ...(me || {}), nickname: (me && me.nickname !== "ゲスト") ? me.nickname : "" } : (me || {});
+  setText("#join-title", mode === "edit" ? "プロフィールを編集" : mode === "upgrade" ? "登録できました。プロフィールを仕上げましょう" : (config.group_name ? `${config.group_name}へようこそ` : "プロフィールをつくる"));
   setText("#join-welcome", mode === "edit" ? "名前と色は、みんなのタイムラインに表示されます。" : (config.welcome || "仲間に表示される名前と色を決めましょう。"));
   $("#j-nick").value = m.nickname || ""; $("#j-bio").value = m.bio || "";
   joinColor = COLORS.includes(m.color) ? m.color : COLORS[Math.floor(Math.random() * COLORS.length)]; syncSwatch();
@@ -432,7 +447,7 @@ function openJoin(mode) {
   $("#j-hide").checked = !!m.default_hide_photo;
   document.querySelectorAll("input[name=jaff]").forEach(r => { r.checked = false; });
   if (mode === "edit" || myPrivate.affiliation) ($("#jaff-" + (myPrivate.affiliation || "none")) || $("#jaff-none")).checked = true;
-  $("#join-steps").hidden = mode === "edit";
+  $("#join-steps").hidden = mode === "edit" || mode === "upgrade";
   if (mode !== "edit" && !$("#j-nick").value && session && session.user && session.user.user_metadata) {
     const md = session.user.user_metadata; const nm = (md.given_name || md.name || md.full_name || "").trim();
     if (nm) $("#j-nick").value = nm.slice(0, 20);
@@ -469,6 +484,7 @@ $("#join-form").addEventListener("submit", async (e) => {
     }
     store.set("asalog.last", { ...(store.get("asalog.last") || {}), vis: row.default_vis, hidePhoto: row.default_hide_photo });
     const wasEdit = joinMode === "edit";
+    if (joinMode === "upgrade") { store.set(UPGRADING, 0); toast("登録が完了しました。これまでの記録もそのまま残っています"); }
     if (!wasEdit && !me) sessionFlag("asalog.onboarded", true);
     await enter();
     if (wasEdit && me && me.status === "active") { store.set(META_TAB, "set"); show("me"); toast("保存しました"); }
@@ -788,6 +804,7 @@ let resizeTimer = null;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { const w = document.documentElement.clientWidth; if (w === lastWidth) { const pg = $("#days").children[dayIndex]; if (currentView === "home" && pg) pg.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" }); return; } lastWidth = w; if (currentView === "home" && dayKeys.length) { document.querySelectorAll("#days .day").forEach(d => d.dataset.rendered = ""); pendingDay = dayKeys[dayIndex]; renderHome(); } }, 200); });
 
 async function toggleLike(p, on) {
+  if (isGuest()) { toast("いいねは登録すると使えます"); openRegister(); return; }
   const set = (likes[p.id] ||= new Set());
   on ? set.add(uid) : set.delete(uid);
   refreshReacts(p);
@@ -1073,6 +1090,10 @@ $("#rec-form").addEventListener("submit", async (e) => {
     if (currentView !== "home" && !wasEdit) show("home");
     if (currentView === "me") renderMe();
     const streak = streakOf(myPosts);
+    const firstPost = myPostCount === 0 || (myPostCount === null && myPosts.length === 1);
+    myPostCount = myPosts.length;
+    if (isGuest()) { toast(firstPost ? "記録できました。登録すると、この記録をみんなに見せられます" : "記録しました"); renderSetupBanner(); return; }
+    if (firstPost && !wasEdit) { toast("最初の記録ができました！あと少しで準備完了です"); setTimeout(() => runSetup(), 900); return; }
     if (!hadTypeBefore && myType && myType.ready) toast(`あさタイプが判定できました：${TYPES[myType.code].name}`);
     else toast(wasEdit ? "更新しました" : (streak >= 2 ? `投稿しました・${streak}日連続！` : "投稿しました"));
   } catch (err) {
@@ -1416,6 +1437,8 @@ $("#rem-save").addEventListener("click", async () => {
   loadReminder();
 });
 async function renderSettingsSummary() {
+  $("#guest-reg").hidden = !isGuest();
+  if (isGuest()) { $("#rem-row").hidden = true; $("#acct-google-row").hidden = true; return; }
   loadReminder(); renderLoginMethods();
   setText("#set-name", me.nickname);
   const aff = AFF_LABEL[myPrivate.affiliation];
@@ -1592,6 +1615,7 @@ $("#acct-del").addEventListener("click", async () => {
 
 // ---------- admin ----------
 let adminProfiles = [], adminCounts = {}, adminPrivCounts = {}, adminPrivate = {};
+let adminGuests = 0;
 async function loadAdmin() {
   if (!isAdmin()) return;
   const [{ data: profs }, { data: all }, { data: privs }] = await Promise.all([
@@ -1599,10 +1623,13 @@ async function loadAdmin() {
     sb.from("posts").select("id,author,visibility").limit(20000),
     sb.from("profile_private").select("user_id,affiliation,university"),
   ]);
-  adminProfiles = profs || [];
+  let guestIds = new Set();
+  try { const { data: gids } = await sb.rpc("admin_guest_ids"); guestIds = new Set((gids || []).map(g => typeof g === "string" ? g : Object.values(g)[0])); } catch {}
+  adminGuests = (profs || []).filter(p => guestIds.has(p.id)).length;
+  adminProfiles = (profs || []).filter(p => !guestIds.has(p.id));
   adminPrivate = {}; (privs || []).forEach(v => { adminPrivate[v.user_id] = v; });
   const affCnt = { student: 0, worker: 0, other: 0 }; adminProfiles.forEach(p => { const a = (adminPrivate[p.id] || {}).affiliation; if (affCnt[a] != null) affCnt[a]++; });
-  setText("#a-aff", `大学生 ${affCnt.student}・社会人 ${affCnt.worker}・その他 ${affCnt.other}・未回答 ${adminProfiles.length - affCnt.student - affCnt.worker - affCnt.other}`);
+  setText("#a-aff", `大学生 ${affCnt.student}・社会人 ${affCnt.worker}・その他 ${affCnt.other}・未回答 ${adminProfiles.length - affCnt.student - affCnt.worker - affCnt.other}${adminGuests ? `　／　登録前のゲスト ${adminGuests}人` : ""}`);
   const pub = (all || []).filter(p => p.visibility === "public");
   adminCounts = {}; adminPrivCounts = {};
   (all || []).forEach(p => { const t = p.visibility === "public" ? adminCounts : adminPrivCounts; t[p.author] = (t[p.author] || 0) + 1; });
@@ -2040,7 +2067,7 @@ $("#nt-send").addEventListener("click", () => {
 
 // ---------- 登録の流れ（ステップ表示・アプリに追加・通知） ----------
 const APP_LATER = "asalog.setup.app.later", PUSH_LATER = "asalog.setup.push.later", BANNER_HIDE = "asalog.banner.hide";
-const STEP_NAMES = ["登録", "あなた", "アンケート", "アプリ追加", "通知"];
+const STEP_NAMES = ["登録", "最初の記録", "アンケート", "アプリ追加", "通知"];
 function sessionFlag(k, v) { try { if (v === undefined || v === false) { const x = sessionStorage.getItem(k); if (v === false) sessionStorage.removeItem(k); return !!x; } sessionStorage.setItem(k, "1"); } catch {} return true; }
 function renderStepBars() {
   document.querySelectorAll(".steps").forEach(box => {
@@ -2096,7 +2123,11 @@ $("#bt-chrome").addEventListener("click", () => {
 renderBrowserTip();
 let pushKey;
 async function pushKeyReady() { if (pushKey === undefined) { try { const { data } = await sb.rpc("push_public_key"); pushKey = data || null; } catch { pushKey = null; } } return !!pushKey; }
+let myPostCount = null;
 async function nextSetupStep() {
+  if (isGuest()) return null;
+  if (myPostCount === null) { const { count } = await sb.from("posts").select("id", { count: "exact", head: true }).eq("author", uid); myPostCount = count || 0; }
+  if (!myPostCount) return null; // アンケート・アプリ追加・通知は、最初の記録のあとにお願いする
   if (needsSurvey()) return "survey";
   if (!isStandalone() && !store.get(APP_LATER) && !store.get(A2HS_NEVER)) return "app";
   if (pushSupported() && Notification.permission !== "denied" && !store.get(PUSH_LATER) && await pushKeyReady() && !(await currentSub())) return "push";
@@ -2189,6 +2220,11 @@ $("#sp-later").addEventListener("click", () => { if (setupFrom === "flow") store
 // --- ホーム上部のお願い（アプリ未追加・通知オフの人に）
 async function renderSetupBanner() {
   const b = $("#setup-banner"); b.hidden = true;
+  if (isGuest()) {
+    if (Date.now() < (store.get(BANNER_HIDE + ".guest") || 0)) return;
+    setText("#sb-e", "👋"); setText("#sb-t", "ゲストで試し中です。登録すると記録を引き継いで、みんなに見せられます"); setText("#sb-go", "登録する");
+    b.dataset.kind = "guest"; b.hidden = false; return;
+  }
   if (Date.now() < (store.get(BANNER_HIDE) || 0)) return;
   let kind = null;
   if (!isStandalone()) kind = "app";
@@ -2199,8 +2235,55 @@ async function renderSetupBanner() {
   setText("#sb-go", kind === "app" ? "追加する" : "オンにする");
   b.dataset.kind = kind; b.hidden = false;
 }
-$("#sb-go").addEventListener("click", () => { if ($("#setup-banner").dataset.kind === "app") openSetupApp("banner"); else openSetupPush("banner"); });
-$("#sb-x").addEventListener("click", () => { store.set(BANNER_HIDE, Date.now() + 3 * 864e5); $("#setup-banner").hidden = true; });
+$("#sb-go").addEventListener("click", () => { const k = $("#setup-banner").dataset.kind; if (k === "guest") openRegister(); else if (k === "app") openSetupApp("banner"); else openSetupPush("banner"); });
+$("#sb-x").addEventListener("click", () => { const g = $("#setup-banner").dataset.kind === "guest"; store.set(BANNER_HIDE + (g ? ".guest" : ""), Date.now() + (g ? 1 : 3) * 864e5); $("#setup-banner").hidden = true; });
+
+// ---------- ゲスト（登録せずに試す）と、あとからの登録 ----------
+const UPGRADING = "asalog.upgrading";
+function isGuest() { return !!(session && session.user && session.user.is_anonymous); }
+let anonEnabled = false;
+$("#a-guest").addEventListener("click", async () => {
+  const st = $("#a-status"); st.classList.remove("err"); st.textContent = "準備しています…";
+  const { error } = await sb.auth.signInAnonymously();
+  if (error) { st.textContent = "はじめられませんでした：" + errText(error); st.classList.add("err"); } else st.textContent = "";
+});
+function openRegister() {
+  setText("#rg-status", ""); $("#rg-status").classList.remove("err");
+  $("#rg-google-box").hidden = !googleEnabled;
+  $("#rg-google").disabled = inAppBrowser();
+  setText("#rg-google-note", inAppBrowser() ? `Googleでの登録は ${inAppName()} の中では使えません。メールアドレスで登録するか、Safari（Chrome）で開いてください。` : "");
+  showOnly("register");
+}
+$("#rg-close").addEventListener("click", () => { show("home"); renderSetupBanner(); });
+$("#guest-reg-btn").addEventListener("click", openRegister);
+$("#rg-google").addEventListener("click", async () => {
+  store.set(UPGRADING, 1);
+  const { error } = await sb.auth.linkIdentity({ provider: "google", options: { redirectTo: redirectUrl() } });
+  if (error) { store.set(UPGRADING, 0); setText("#rg-status", "登録できませんでした：" + regErr(error)); $("#rg-status").classList.add("err"); }
+});
+function regErr(e) {
+  const t = errText(e);
+  if (/already|exists|registered/i.test(t)) return "このアカウントはすでに登録されています。いったんログアウトして、そのアカウントでログインしてください（ゲストの記録は引き継げません）。";
+  if (/manual linking/i.test(t)) return "運営側の設定（Allow manual linking）がまだです。";
+  return t;
+}
+$("#rg-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const st = $("#rg-status"); st.classList.remove("err");
+  const email = $("#rg-email").value.trim(), pass = $("#rg-pass").value;
+  if (!/^\S+@\S+\.\S+$/.test(email)) { st.textContent = "メールアドレスを確認してください。"; st.classList.add("err"); return; }
+  if (pass.length < 8) { st.textContent = "パスワードは8文字以上にしてください。"; st.classList.add("err"); return; }
+  st.textContent = "登録しています…";
+  store.set(UPGRADING, 1);
+  const { data, error } = await sb.auth.updateUser({ email }, { emailRedirectTo: redirectUrl() });
+  if (error) { store.set(UPGRADING, 0); st.textContent = "登録できませんでした：" + regErr(error); st.classList.add("err"); return; }
+  const u = data && data.user;
+  if (u && u.new_email && !u.email) { st.textContent = `${email} に確認メールを送りました。メールのリンクを開くと登録が完了します。そのあと「設定」でパスワードを設定してください。`; return; }
+  const { error: pe } = await sb.auth.updateUser({ password: pass });
+  if (pe) toast("パスワードはあとで「設定」から設定してください");
+  const { data: s2 } = await sb.auth.getSession(); if (s2 && s2.session) session = s2.session;
+  enter();
+});
 
 checkGoogle();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("../sw.js").catch(() => {});
